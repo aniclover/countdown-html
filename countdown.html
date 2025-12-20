@@ -1,14 +1,17 @@
 <!DOCTYPE html>
 <html>
   <head>
+    <meta charset="utf-8">
     <script src="https://cdn.jsdelivr.net/npm/vue/dist/vue.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
-    <link rel="stylesheet" type="text/css" href="assets/Counter.css">
+    <!-- <script src="../lottie/lottie-nogzip.js"></script> -->
+    <script src="../lottie/lottie.min.js"></script>
+    <link rel="stylesheet" type="text/css" href="assets/fonts.css">
     <style>
       body {
-        font-family: 'PosteramaText-Regular';
+        font-family: 'Bild Variable Web';
         font-size: 20pt;
-        text-shadow: -1px -1px 1px #be1e2d, 1px 1px 2px #be1e2d;
+        text-shadow: -1px -1px 1px #00009e, 1px 1px 2px #00009e;
         -webkit-text-stroke: 0.3px black;
         color: #fff;
         background-color: rgba(0, 0, 0, 0);;
@@ -16,7 +19,8 @@
         margin: 0 0 0 0;
       }
       .bold {
-        font-family: 'PosteramaText-Bold'
+        font-family: 'Bild Variable Web';
+        font-weight: 900;
       }
       .minor-container {
         position: absolute;
@@ -26,14 +30,12 @@
       .major-container {
         position: absolute;
         width: 300px;
-        margin-top: 7px;
-        margin-left: 1520px;
+        margin-top: -98px;
+        margin-left: 1273px;
       }
       .major-content {
-        margin: auto;
-        width: 90%;
-        font-size: 20pt;
-        text-align: center;
+        margin: 0px;
+        width: 100%
         /* position: relative; */
       }
       .overlap-video {
@@ -47,6 +49,13 @@
       .preload {
         display: none;
       }
+      #lottie {
+        /* position: absolute; */
+        width: 800px;
+        height: 800px;
+        /* top: 0px;
+        left: 1193px; */
+      }
     </style>
   </head>
   <body>
@@ -56,12 +65,13 @@
         {{city}} in {{hourFmt}}{{minutes.toString().padStart(2, 0)}}:{{seconds.toString().padStart(2, 0)}}
       </div>
       <div class="minor-container" v-show="eodaoe">
-        <span class="bold">Welcome to 2022!</span>
+        <span class="bold">Welcome to 2025!</span>
       </div>
       <div class="major-container">
         <div class="major-content">
           <video ref="hostVideo" v-show="showHostedVideo" preload="auto" width=400></video>
           <img ref="hostImg" v-show="showHostedImg"></img>
+          <div ref="hostedLottie" id="lottie" v-show="showHostedLottie"></div>
         </div>
       </div>
       <div class="preload">
@@ -69,8 +79,9 @@
       </div>
     </div>
     <script>
-      const REF_DATETIME_STR = '2021-12-17T17:57:00'
-      const VIDEO_PRE_MS = 71000
+      // const REF_DATETIME_STR = '2024-12-29T17:23:00'
+      const REF_DATETIME_STR = '2025-01-01T00:00:00'
+      const VIDEO_PRE_MS = 66000
       const TICK_INTERVAL_MS = 100
       var CITY_OFFSETS = [
         { offset: '+14:00', city: 'UTC+14 Apia, Tabwakea Village, Line Islands' },
@@ -86,30 +97,34 @@
         { offset: '+04:00', city: 'UTC+4 Dubai, Seychelles, Tbilisi, Samara' },
         { offset: '+03:00', city: 'UTC+3 Moscow, Istanbul, Baghdad, Djibouti' },
         { offset: '+02:00', city: 'UTC+2 Helsinki, Cairo, Athens, Jerusalem, Harare' },
-        { offset: '+01:00', city: 'UTC+1 Amsterdam, Berlin, Brussels, Gibraltar, Tunis' },
+        { offset: '+01:00', city: 'UTC+1 Barcelona, Amsterdam, Berlin, Brussels, Tunis' },
         { offset: '+00:00', city: 'UTC+0 London, Lisbon, Monrovia, Canary Islands' },
         { offset: '-01:00', city: 'UTC-1 Ponta Delgada, Ittoqqortoormiit' },
         { offset: '-02:00', city: 'UTC-2 Fernando de Noronha, South Georgia & South Sandwich Islands' },
-        { offset: '-03:00', city: 'UTC-3 São Paulo, Buenos Aires, Santiago, Nuuk' },
+        { offset: '-03:00', city: 'UTC-3 Sao Paulo, Buenos Aires, Santiago, Nuuk' },
         { offset: '-04:00', city: 'UTC-4 Halifax, Caracas, Santo Domingo, Pitugfik' },
         { offset: '-05:00', city: 'UTC-5 New York, Toronto, Lima, Port-au-Prince, Bogotá' },
         { offset: '-06:00', city: 'UTC-6 Chicago, Winnipeg, Mexico City, Managua' },
-        { offset: '-07:00', city: 'UTC-7 Edmonton, Denver, Ciudad Juárez' },
+        { offset: '-07:00', city: 'UTC-7 Edmonton, Denver, Ciudad Juarez' },
         { offset: '-08:00', city: 'UTC-8 San Francisco, Vancouver, Los Angeles, Tijuana' },
         { offset: '-09:00', city: 'UTC-9 Anchorage, Rikitea' },
         { offset: '-10:00', city: 'UTC-10 Honolulu, Avarua (Cook Islands)' },
         { offset: '-11:00', city: 'UTC-11 Tāfuna, Alofi (Niue)' },
         { offset: '-12:00', city: 'UTC-12 Howland and Baker Islands (Uninhabited), End of Day AoE' },
-        { offset: '-13:00', city: '2022 AoE'}
+        { offset: '-13:00', city: '2023 AoE'}
       ]
       const CITY_HOSTS = {
-        '+09:00': "../alpha-bounce-vp9.webm",
-        '+08:00': "../alpha-bounce-vp9.webm",
-        '+02:00': "../alpha-bounce-vp9.webm",
-        '+01:00': "../alpha-bounce-vp9.webm",
-        '+00:00': "../alpha-bounce-vp9.webm",
-        '-07:00': '../aucd_countdown_gmt.png',
-        '-08:00': '../10sec.webm'
+        '+09:00': '../lottie/AU24_CountdownTimer_01_JPKR.json',
+        '+08:00': '../lottie/AU24_CountdownTimer_02_UTC8.json',
+        '+07:00': '../lottie/AU24_CountdownTimer_03_WIB.json',
+        '+02:00': '../lottie/AU24_CountdownTimer_04_EET.json',
+        '+01:00': '../lottie/AU24_CountdownTimer_05_CET.json',
+        '+00:00': '../lottie/AU24_CountdownTimer_06_GMT.json',
+        '-03:00': '../lottie/AU24_CountdownTimer_07_ART.json',
+        '-05:00': '../lottie/AU24_CountdownTimer_08_EST.json',
+        '-06:00': '../lottie/AU24_CountdownTimer_09_CST.json',
+        '-07:00': '../lottie/AU24_CountdownTimer_10_MST.json',
+        '-08:00': '../lottie/AU24_CountdownTimer_11_PST.json'
       }
       CITY_OFFSETS.forEach( (tz) => {
         const dateStr = REF_DATETIME_STR+tz.offset;
@@ -130,6 +145,8 @@
           eodaoe: false,
           showHostedVideo: false,
           showHostedImg: false,
+          showHostedLottie: false,
+          lottieAnim: null,
           city_hosts: CITY_HOSTS
         },
         computed: {
@@ -182,7 +199,8 @@
               this.playHost()
             }
 
-            this.hours = Math.floor((msUntil % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))
+            // this.hours = Math.floor((msUntil % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))
+            this.hours = Math.floor(msUntil / (1000 * 60 * 60))
             this.minutes = Math.floor((msUntil % (1000 * 60 * 60)) / (1000 * 60))
             this.seconds = Math.floor((msUntil % (1000 * 60)) / 1000)
             this.totalSecs = msUntil / 1000
@@ -217,17 +235,33 @@
           preloadHost: function() {
             var src = CITY_HOSTS[this.host]
             var lowerSrc = src.toLowerCase()
+            this.showHostedImg = false
+            this.showHostedVideo = false
+            this.showHostedLottie = false
+
             if (lowerSrc.endsWith(".webm")) {
-              this.showHostedImg = false
-              this.showHostedVideo = true
               this.$refs.hostVideo.src = src
               this.$refs.hostVideo.load()
+              console.log("Preload hosted webm video: "+src)
             } else if (lowerSrc.endsWith(".png")) {
-              this.showHostedImg = false
-              this.showHostedVideo = false
               this.$refs.preloadImg.src = src
+              this.$refs.hostImg.src = null
+              console.log("Preload hosted APNG: "+src)
+            } else if (lowerSrc.endsWith(".json")) {
+              // Presume json is lottie JSON
+              if (this.lottieAnim !== null) {
+                this.lottieAnim.destroy()
+              }
+              this.lottieAnim = bodymovin.loadAnimation({
+                container: document.getElementById('lottie'), // Required
+                path: src, // Required
+                renderer: 'svg', // Required
+                loop: false, // Optional
+                autoplay: false, // Optional
+              })
+              console.log("Preload hosted Lottie json: "+src)
             } else {
-              console.log("Failed to preload hosted media that's not webm or png: "+src)
+              console.log("Failed to preload hosted media that's not json, webm or png: "+src)
             }
           },
           playHost: function() {
@@ -238,10 +272,16 @@
                 if (lowerSrc.endsWith(".webm") && this.$refs.hostVideo.paused) {
                   // Start playing video if city is hosted and it hasn't started already
                   console.log("Playing hosted video: "+this.$refs.hostVideo.src)
+                  this.showHostedVideo = true
                   this.$refs.hostVideo.play()
                 } else if (lowerSrc.endsWith(".png")) {
+                  console.log("Playing hosted APNG: "+src)
                   this.$refs.hostImg.src = src
                   this.showHostedImg = true
+                } else if (lowerSrc.endsWith(".json")) {
+                  console.log("Playing hosted Lottie json: "+src)
+                  this.showHostedLottie = true
+                  this.lottieAnim.play()
                 }
               }
               this.host = null // make sure we play only once
