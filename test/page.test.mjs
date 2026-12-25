@@ -212,16 +212,25 @@ test('a slow load joins at the right point; one slower than the region is droppe
 })
 
 test('a failed load leaves text and digits', async () => {
-  for (const answer of [(r) => r.abort(), (r) => r.fulfill({ status: 404, body: '' }), (r) => r.fulfill({ body: '{"fr":' })]) {
+  // Outside: given a cut-off file, lottie.min.js 5.13 throws inside its own loader
+  // (it reads responseText of a 'json' request). Nothing of it shows on the page.
+  const fromLottie = /responseText/
+  const cases = [
+    { answer: (r) => r.abort() },
+    { answer: (r) => r.fulfill({ status: 404, body: '' }) },
+    { answer: (r) => r.fulfill({ body: '{"fr":' }), allowed: library && fromLottie }
+  ]
+  for (const { answer, allowed } of cases) {
     const { page, errors, close } = await open(midnight(0) - 68e3, { route: ['**/*Timer*', answer] })
     await runUntil(page, midnight(0) - 10e3)
     const seen = await look(page)
     next(seen, 0)
+    assert.ok(Math.abs(shown(seen.text) - 10) <= 1, seen.text)
     assert.equal(seen.drawings, 0)
     assert.equal(seen.box, false)
     await runUntil(page, midnight(0) + 16e3)
     next(await look(page), -1)
-    assert.deepEqual(errors.filter((e) => !process.env.LOTTIE_LIB || !/JSON/.test(e)), [])
+    assert.deepEqual(errors.filter((e) => !(allowed && allowed.test(e))), [])
     await close()
   }
 })
@@ -283,11 +292,14 @@ test('a listed file that is missing: text and digits through its midnight, nothi
   const run = await throughMidnight(page, 1)
   assert.ok(run.changes >= 65)
   assert.equal(shown(run.last.text), 0)
-  for (const seen of [run.atZero, run.last, run.moved]) {
+  for (const seen of [run.atZero, run.last]) {
     assert.equal(seen.box, false)
     assert.equal(seen.drawings, 0)
   }
   next(run.moved, 0)
+  // The next region's animation is loaded ahead of its time, out of sight.
+  await loaded(page)
+  assert.equal((await look(page)).box, false)
   assert.deepEqual(errors, [])
   await close()
 })

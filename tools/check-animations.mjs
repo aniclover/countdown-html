@@ -97,7 +97,7 @@ async function pageLists (context) {
   // After the last midnight the page loads no animation by itself.
   await page.clock.setFixedTime(new Date('2027-01-05T00:00:00Z'))
   await page.goto(`${ORIGIN}/countdown-html/countdown.html`)
-  const lists = await page.evaluate('({ hosts: HOSTS, offsets: CITY_OFFSETS.map((r) => r.offset) })')
+  const lists = await page.evaluate('({ hosts: CITY_HOSTS, offsets: CITY_OFFSETS.map((r) => r.offset) })')
   await page.close()
   return lists
 }
