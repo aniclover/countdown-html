@@ -70,6 +70,13 @@ async function runUntil (page, at) {
   if (at > now) await page.clock.runFor(at - now)
 }
 
+// Jumps the clock, then lets it run long enough for the page to catch up.
+async function jumpTo (page, at) {
+  const now = await page.evaluate(() => Date.now())
+  if (at - now > 300) await page.clock.fastForward(at - now - 300)
+  await runUntil(page, at)
+}
+
 // Runs through one midnight in 100 ms steps and checks digits and animation on the way.
 async function throughMidnight (page, hours) {
   const M = midnight(hours)
@@ -243,20 +250,19 @@ test('left open for a day: every region in turn, with its animation or none', { 
   for (let hours = 14; hours >= -12; hours--) {
     const name = region(hours)
     const offset = regions().find((r) => r.city === name).offset
-    // jump to 70 s before midnight, then run through it
-    await page.clock.fastForward(midnight(hours) - 70e3 - await page.evaluate(() => Date.now()))
-    await page.clock.runFor(200)
+    // The clock jumps from one look to the next: 70 s and 30 s before midnight, midnight, 12 s after.
+    await jumpTo(page, midnight(hours) - 70e3)
     next(await look(page), hours)
     if (listed[offset]) await loaded(page)
     for (const left of [30e3, 0, -12e3]) {
-      await runUntil(page, midnight(hours) - left)
+      await jumpTo(page, midnight(hours) - left)
       const seen = await look(page)
       next(seen, hours)
       assert.ok(Math.abs(shown(seen.text) - Math.max(left, 0) / 1000) <= 1, seen.text)
       assert.equal(seen.box, !!listed[offset], `${name}: animation box`)
       assert.equal(seen.drawings, listed[offset] ? 1 : 0, `${name}: drawings`)
     }
-    await runUntil(page, midnight(hours) + 15e3)
+    await jumpTo(page, midnight(hours) + 15e3)
   }
   await page.clock.runFor(2000)
   assert.equal((await look(page)).text, 'Welcome to 2027!')
