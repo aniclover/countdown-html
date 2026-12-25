@@ -1,0 +1,12 @@
+{
+  "name": "countdown-html",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check-animations": "node tools/check-animations.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.58.0"
+  }
+}

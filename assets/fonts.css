@@ -1,0 +1,12 @@
+@font-face {
+    /* src: url('fonts/BildVariableV5[XHGT,wdth,wght].woff2') format("woff2"),
+         url('fonts/BildVariableV5[XHGT,wdth,wght].woff') format("woff"); */
+     src: url('fonts/BildPosterV5-Regular.woff2') format("woff2"),
+         url('fonts/BildPosterV5-Regular.woff') format("woff"),
+         url('fonts/BildPosterV5-SemiBold.woff') format("woff2"),
+         url('fonts/BildPosterV5-SemiBold.woff2') format("woff");
+    font-family: 'Bild Variable Web';
+    font-style: normal;
+    font-weight: 100 900;
+    }
+

@@ -2,8 +2,7 @@
 <html>
   <head>
     <meta charset="utf-8">
-    <script src="https://cdn.jsdelivr.net/npm/vue/dist/vue.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="vue.js"></script>
     <!-- <script src="../lottie/lottie-nogzip.js"></script> -->
     <script src="../lottie/lottie.min.js"></script>
     <link rel="stylesheet" type="text/css" href="assets/fonts.css">
@@ -65,7 +64,7 @@
         {{city}} in {{hourFmt}}{{minutes.toString().padStart(2, 0)}}:{{seconds.toString().padStart(2, 0)}}
       </div>
       <div class="minor-container" v-show="eodaoe">
-        <span class="bold">Welcome to 2025!</span>
+        <span class="bold">Welcome to 2027!</span>
       </div>
       <div class="major-container">
         <div class="major-content">
@@ -79,52 +78,55 @@
       </div>
     </div>
     <script>
-      // const REF_DATETIME_STR = '2024-12-29T17:23:00'
-      const REF_DATETIME_STR = '2025-01-01T00:00:00'
+      // const REF_DATETIME_STR = '2025-12-28T23:51:00'
+      const REF_DATETIME_STR = '2027-01-01T00:00:00'
       const VIDEO_PRE_MS = 66000
       const TICK_INTERVAL_MS = 100
+      // The animations run 78 s, so they end 13 s after midnight. Keep the region until then.
+      const AFTER_MIDNIGHT_MS = 13000
       var CITY_OFFSETS = [
-        { offset: '+14:00', city: 'UTC+14 Apia, Tabwakea Village, Line Islands' },
-        { offset: '+13:00', city: 'UTC+13 Auckland, Suva (Fiji), Tokelau, Tonga' },
-        { offset: '+12:00', city: 'UTC+12 Marshall Islands, Nauru, Tuvalu, Petroavlovsk-Kamchatsky' },
-        { offset: '+11:00', city: 'UTC+11 Sydney, Nouméa, Solomon Islands, Vanuatu, Yuzhno-Sakhalinsk' },
+        { offset: '+14:00', city: 'UTC+14 Tabwakea Village, Line Islands (Kiribati)' },
+        { offset: '+13:00', city: 'UTC+13 Auckland, Apia (Samoa), Tokelau, Tonga' },
+        { offset: '+12:00', city: 'UTC+12 Suva (Fiji), Marshall Islands, Nauru, Tuvalu, Petropavlovsk-Kamchatsky' },
+        { offset: '+11:00', city: 'UTC+11 Melbourne, Sydney, Nouméa, Solomon Islands, Vanuatu, Yuzhno-Sakhalinsk' },
         { offset: '+10:00', city: 'UTC+10 Brisbane, Guam, Papua New Guinea, Khabarovsk' },
         { offset: '+09:00', city: 'UTC+9 Tokyo, Seoul, East Timor, Yakutsk' },
         { offset: '+08:00', city: 'UTC+8 Taipei, Singapore, Hong Kong, Manila, Ulan Bator, Irkutsk' },
         { offset: '+07:00', city: 'UTC+7 Bangkok, Jakarta, Hanoi, Phnom Penh, Novosibirsk' },
-        { offset: '+06:00', city: 'UTC+6 Dhaka, Thumphu (Bhutan), Bishkek (Kyrgyzstan), Omsk' },
+        { offset: '+06:00', city: 'UTC+6 Dhaka, Thimphu (Bhutan), Bishkek (Kyrgyzstan), Omsk' },
         { offset: '+05:00', city: 'UTC+5 Karachi, Tashkent, Malé (Maldives), Yekaterinburg' },
         { offset: '+04:00', city: 'UTC+4 Dubai, Seychelles, Tbilisi, Samara' },
         { offset: '+03:00', city: 'UTC+3 Moscow, Istanbul, Baghdad, Djibouti' },
         { offset: '+02:00', city: 'UTC+2 Helsinki, Cairo, Athens, Jerusalem, Harare' },
         { offset: '+01:00', city: 'UTC+1 Barcelona, Amsterdam, Berlin, Brussels, Tunis' },
         { offset: '+00:00', city: 'UTC+0 London, Lisbon, Monrovia, Canary Islands' },
-        { offset: '-01:00', city: 'UTC-1 Ponta Delgada, Ittoqqortoormiit' },
-        { offset: '-02:00', city: 'UTC-2 Fernando de Noronha, South Georgia & South Sandwich Islands' },
-        { offset: '-03:00', city: 'UTC-3 Sao Paulo, Buenos Aires, Santiago, Nuuk' },
-        { offset: '-04:00', city: 'UTC-4 Halifax, Caracas, Santo Domingo, Pitugfik' },
-        { offset: '-05:00', city: 'UTC-5 New York, Toronto, Lima, Port-au-Prince, Bogotá' },
-        { offset: '-06:00', city: 'UTC-6 Chicago, Winnipeg, Mexico City, Managua' },
-        { offset: '-07:00', city: 'UTC-7 Edmonton, Denver, Ciudad Juarez' },
-        { offset: '-08:00', city: 'UTC-8 San Francisco, Vancouver, Los Angeles, Tijuana' },
+        { offset: '-01:00', city: 'UTC-1 Ponta Delgada (Azores)' },
+        { offset: '-02:00', city: 'UTC-2 Nuuk, Ittoqqortoormiit, Fernando de Noronha, South Georgia' },
+        { offset: '-03:00', city: 'UTC-3 Buenos Aires, São Paulo, Santiago' },
+        { offset: '-04:00', city: 'UTC-4 Halifax, Caracas, Santo Domingo, Pituffik' },
+        { offset: '-05:00', city: 'UTC-5 New York, Toronto, Winnipeg, Lima, Port-au-Prince, Bogotá' },
+        { offset: '-06:00', city: 'UTC-6 Edmonton, Calgary, Chicago, Mexico City, Managua' },
+        { offset: '-07:00', city: 'UTC-7 Denver, Vancouver, Ciudad Juárez' },
+        { offset: '-08:00', city: 'UTC-8 San Francisco, Los Angeles, Seattle, Tijuana' },
         { offset: '-09:00', city: 'UTC-9 Anchorage, Rikitea' },
         { offset: '-10:00', city: 'UTC-10 Honolulu, Avarua (Cook Islands)' },
         { offset: '-11:00', city: 'UTC-11 Tāfuna, Alofi (Niue)' },
-        { offset: '-12:00', city: 'UTC-12 Howland and Baker Islands (Uninhabited), End of Day AoE' },
-        { offset: '-13:00', city: '2023 AoE'}
+        { offset: '-12:00', city: 'UTC-12 Howland and Baker Islands (Uninhabited), End of Day AoE' }
       ]
+      // A file that is missing or does not load leaves that region's text and digits only.
       const CITY_HOSTS = {
-        '+09:00': '../lottie/AU24_CountdownTimer_01_JPKR.json',
-        '+08:00': '../lottie/AU24_CountdownTimer_02_UTC8.json',
-        '+07:00': '../lottie/AU24_CountdownTimer_03_WIB.json',
-        '+02:00': '../lottie/AU24_CountdownTimer_04_EET.json',
-        '+01:00': '../lottie/AU24_CountdownTimer_05_CET.json',
-        '+00:00': '../lottie/AU24_CountdownTimer_06_GMT.json',
-        '-03:00': '../lottie/AU24_CountdownTimer_07_ART.json',
-        '-05:00': '../lottie/AU24_CountdownTimer_08_EST.json',
-        '-06:00': '../lottie/AU24_CountdownTimer_09_CST.json',
-        '-07:00': '../lottie/AU24_CountdownTimer_10_MST.json',
-        '-08:00': '../lottie/AU24_CountdownTimer_11_PST.json'
+        '+11:00': '../countdown-au27/AU27_CountdownTimer_01_AEDT.json',
+        '+09:00': '../countdown-au27/AU27_CountdownTimer_02_JPKR.json',
+        '+08:00': '../countdown-au27/AU27_CountdownTimer_03_UTC8.json',
+        '+07:00': '../countdown-au27/AU27_CountdownTimer_04_WIB.json',
+        '+02:00': '../countdown-au27/AU27_CountdownTimer_05_EET.json',
+        '+01:00': '../countdown-au27/AU27_CountdownTimer_06_CET.json',
+        '+00:00': '../countdown-au27/AU27_CountdownTimer_07_GMT.json',
+        '-03:00': '../countdown-au27/AU27_CountdownTimer_08_ART.json',
+        '-05:00': '../countdown-au27/AU27_CountdownTimer_09_EST.json',
+        '-06:00': '../countdown-au27/AU27_CountdownTimer_10_CST.json',
+        '-07:00': '../countdown-au27/AU27_CountdownTimer_11_MST.json',
+        '-08:00': '../countdown-au27/AU27_CountdownTimer_12_PST.json'
       }
       CITY_OFFSETS.forEach( (tz) => {
         const dateStr = REF_DATETIME_STR+tz.offset;
@@ -146,8 +148,7 @@
           showHostedVideo: false,
           showHostedImg: false,
           showHostedLottie: false,
-          lottieAnim: null,
-          city_hosts: CITY_HOSTS
+          lottieAnim: null
         },
         computed: {
           city: function () {
@@ -173,8 +174,8 @@
           }
         },
         mounted: function () {
-          this.updateCity()
           this.interval = setInterval(this.tick, TICK_INTERVAL_MS)
+          this.updateCity()
         },
         methods: {
           tick: function () {
@@ -184,15 +185,12 @@
             const msNow = new Date().getTime()
             let msUntil = CITY_OFFSETS[this.cityIndex].msTime - msNow + (1000 - TICK_INTERVAL_MS)
             if (msUntil < 0) {
-              if (msUntil > -9000) {
+              if (msUntil > -AFTER_MIDNIGHT_MS) {
                 return
               }
               this.updateCity()
-              if (this.cityIndex === CITY_OFFSETS.length-1) {
-                // We're past EOD AOE, no more countdowns
-                clearInterval(this.interval)
-                this.eodaoe = true
-                console.log("EOD AOE - Countdown complete!")
+              if (this.eodaoe) {
+                return
               }
               msUntil = CITY_OFFSETS[this.cityIndex].msTime - msNow
             } else if (msUntil <= VIDEO_PRE_MS + TICK_INTERVAL_MS) {
@@ -207,37 +205,41 @@
           },
           updateCity: function () {
             const now = new Date().getTime()
-            for (let i=0; i<CITY_OFFSETS.length; i++) {
-              const msUntil = CITY_OFFSETS[i].msTime - now
-              if (msUntil > 0) {
-                this.cityIndex = i
-                break
-              }
-            }
-            if (this.cityIndex === -1) {
-              console.log(`${REF_DATETIME_STR} is in the past for all time zones`)
-              this.host = null
+            const next = CITY_OFFSETS.findIndex((tz) => tz.msTime - now > 0)
+            // The last region's animation must not stay on screen.
+            this.clearHost()
+            if (next === -1) {
+              clearInterval(this.interval)
               this.eodaoe = true
-            } else {
-              console.log(`City updated to: ${CITY_OFFSETS[this.cityIndex].city}`)
-              if (typeof CITY_HOSTS[this.offset] !== 'undefined') {
-                // The new city will be hosted
-                this.host = this.offset
+              console.log("EOD AOE - Countdown complete!")
+              return
+            }
+            this.cityIndex = next
+            console.log(`City updated to: ${CITY_OFFSETS[next].city}`)
+            if (typeof CITY_HOSTS[this.offset] !== 'undefined') {
+              // The new city will be hosted
+              this.host = this.offset
 
-                // Prepare host video
-                this.preloadHost()
-              } else {
-                this.host = null
-              }
-            }            
-            return this.cityIndex
+              // Prepare host video
+              this.preloadHost()
+            }
+          },
+          clearHost: function () {
+            this.host = null
+            this.showHostedImg = false
+            this.showHostedVideo = false
+            this.showHostedLottie = false
+            this.$refs.hostVideo.pause()
+            this.$refs.hostVideo.removeAttribute('src')
+            this.$refs.hostImg.removeAttribute('src')
+            if (this.lottieAnim !== null) {
+              this.lottieAnim.destroy()
+              this.lottieAnim = null
+            }
           },
           preloadHost: function() {
             var src = CITY_HOSTS[this.host]
             var lowerSrc = src.toLowerCase()
-            this.showHostedImg = false
-            this.showHostedVideo = false
-            this.showHostedLottie = false
 
             if (lowerSrc.endsWith(".webm")) {
               this.$refs.hostVideo.src = src
@@ -249,8 +251,11 @@
               console.log("Preload hosted APNG: "+src)
             } else if (lowerSrc.endsWith(".json")) {
               // Presume json is lottie JSON
-              if (this.lottieAnim !== null) {
-                this.lottieAnim.destroy()
+              if (typeof bodymovin === 'undefined') {
+                // The library lies outside this folder. Without it, show text and digits only.
+                console.log("No lottie library, not playing: "+src)
+                this.host = null
+                return
               }
               this.lottieAnim = bodymovin.loadAnimation({
                 container: document.getElementById('lottie'), // Required
@@ -280,8 +285,27 @@
                   this.showHostedImg = true
                 } else if (lowerSrc.endsWith(".json")) {
                   console.log("Playing hosted Lottie json: "+src)
-                  this.showHostedLottie = true
-                  this.lottieAnim.play()
+                  const anim = this.lottieAnim
+                  const startsAt = CITY_OFFSETS[this.cityIndex].msTime - VIDEO_PRE_MS + (1000 - TICK_INTERVAL_MS)
+                  // Take every frame from the clock, like the digits. lottie's own play() counts from the
+                  // first drawn frame, and OBS draws none while the source is hidden.
+                  const draw = () => {
+                    if (this.lottieAnim !== anim) {
+                      return
+                    }
+                    const frame = (new Date().getTime() - startsAt) * anim.frameRate / 1000
+                    anim.goToAndStop(Math.min(Math.max(frame, 0), anim.totalFrames - 1), true)
+                    requestAnimationFrame(draw)
+                  }
+                  const start = () => {
+                    this.showHostedLottie = true
+                    draw()
+                  }
+                  if (anim.isLoaded) {
+                    start()
+                  } else {
+                    anim.addEventListener('DOMLoaded', start)
+                  }
                 }
               }
               this.host = null // make sure we play only once
