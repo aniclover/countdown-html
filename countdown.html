@@ -2,8 +2,7 @@
 <html>
   <head>
     <meta charset="utf-8">
-    <script src="https://cdn.jsdelivr.net/npm/vue/dist/vue.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="vue.js"></script>
     <!-- <script src="../lottie/lottie-nogzip.js"></script> -->
     <script src="../lottie/lottie.min.js"></script>
     <link rel="stylesheet" type="text/css" href="assets/fonts.css">
@@ -65,7 +64,7 @@
         {{city}} in {{hourFmt}}{{minutes.toString().padStart(2, 0)}}:{{seconds.toString().padStart(2, 0)}}
       </div>
       <div class="minor-container" v-show="eodaoe">
-        <span class="bold">Welcome to 2025!</span>
+        <span class="bold">Welcome to 2027!</span>
       </div>
       <div class="major-container">
         <div class="major-content">
@@ -79,8 +78,8 @@
       </div>
     </div>
     <script>
-      // const REF_DATETIME_STR = '2024-12-29T17:23:00'
-      const REF_DATETIME_STR = '2025-01-01T00:00:00'
+      // const REF_DATETIME_STR = '2025-12-28T23:51:00'
+      const REF_DATETIME_STR = '2027-01-01T00:00:00'
       const VIDEO_PRE_MS = 66000
       const TICK_INTERVAL_MS = 100
       var CITY_OFFSETS = [
@@ -111,20 +110,20 @@
         { offset: '-10:00', city: 'UTC-10 Honolulu, Avarua (Cook Islands)' },
         { offset: '-11:00', city: 'UTC-11 Tāfuna, Alofi (Niue)' },
         { offset: '-12:00', city: 'UTC-12 Howland and Baker Islands (Uninhabited), End of Day AoE' },
-        { offset: '-13:00', city: '2023 AoE'}
+        { offset: '-13:00', city: '2027 AoE'}
       ]
       const CITY_HOSTS = {
-        '+09:00': '../lottie/AU24_CountdownTimer_01_JPKR.json',
-        '+08:00': '../lottie/AU24_CountdownTimer_02_UTC8.json',
-        '+07:00': '../lottie/AU24_CountdownTimer_03_WIB.json',
-        '+02:00': '../lottie/AU24_CountdownTimer_04_EET.json',
-        '+01:00': '../lottie/AU24_CountdownTimer_05_CET.json',
-        '+00:00': '../lottie/AU24_CountdownTimer_06_GMT.json',
-        '-03:00': '../lottie/AU24_CountdownTimer_07_ART.json',
-        '-05:00': '../lottie/AU24_CountdownTimer_08_EST.json',
-        '-06:00': '../lottie/AU24_CountdownTimer_09_CST.json',
-        '-07:00': '../lottie/AU24_CountdownTimer_10_MST.json',
-        '-08:00': '../lottie/AU24_CountdownTimer_11_PST.json'
+        '+09:00': '../lottie/AU26_CountdownTimer_01_JPKR.json',
+        '+08:00': '../lottie/AU26_CountdownTimer_02_UTC8.json',
+        '+07:00': '../lottie/AU26_CountdownTimer_03_WIB.json',
+        '+02:00': '../lottie/AU26_CountdownTimer_04_EET.json',
+        '+01:00': '../lottie/AU26_CountdownTimer_05_CET.json',
+        '+00:00': '../lottie/AU26_CountdownTimer_06_GMT.json',
+        '-03:00': '../lottie/AU26_CountdownTimer_07_ART.json',
+        '-05:00': '../lottie/AU26_CountdownTimer_08_EST.json',
+        '-06:00': '../lottie/AU26_CountdownTimer_09_CST.json',
+        '-07:00': '../lottie/AU26_CountdownTimer_10_MST.json',
+        '-08:00': '../lottie/AU26_CountdownTimer_11_PST.json'
       }
       CITY_OFFSETS.forEach( (tz) => {
         const dateStr = REF_DATETIME_STR+tz.offset;
