@@ -6,7 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { REPO } from '../tools/browser.mjs'
-import { animation, folder } from './animation.mjs'
+import { animation, folders } from './animation.mjs'
 import { hosts } from './lists.mjs'
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'countdown-check-'))
@@ -14,44 +14,61 @@ test.after(() => fs.rmSync(tmp, { recursive: true, force: true }))
 
 const names = Object.values(hosts()).map((p) => path.basename(p))
 let count = 0
+// Every file differs from every other one, as in a final folder.
 function check (change = () => {}) {
-  const dir = folder(path.join(tmp, String(count++)), names, { library: process.env.LOTTIE_LIB })
+  const made = folders(path.join(tmp, String(count++)), names, { library: process.env.LOTTIE_LIB })
+  const dir = made.animations
   change(dir)
-  const run = spawnSync(process.execPath, [path.join(REPO, 'tools/check-animations.mjs'), dir, '--frames', path.join(dir, 'frames')], { encoding: 'utf8', timeout: 120e3 })
-  return { dir, status: run.status, out: run.stdout + run.stderr, line: (text) => run.stdout.split('\n').find((l) => l.includes(text)) }
+  const frames = path.join(path.dirname(dir), 'frames')
+  const run = spawnSync(process.execPath, [path.join(REPO, 'tools/check-animations.mjs'), dir, '--frames', frames], { encoding: 'utf8', timeout: 120e3 })
+  const lines = run.stdout.split('\n')
+  return {
+    frames,
+    status: run.status,
+    out: run.stdout + run.stderr,
+    line: (text) => lines.find((l) => l.startsWith('UTC') && l.includes(text)),
+    problems: lines.filter((l) => l.startsWith('problem: ')),
+    lines
+  }
 }
 const write = (dir, name, data) => fs.writeFileSync(path.join(dir, name), typeof data === 'string' ? data : JSON.stringify(data))
 
-test('the present names: one line per planned countdown, UTC+11 without an animation', () => {
+test('twelve good files: one line per planned countdown and no problem', () => {
   const run = check((dir) => write(dir, 'next_year.json', animation()))
   assert.equal(run.status, 0, run.out)
-  assert.equal(run.out.split('\n').filter((l) => /^UTC[+-]\d/.test(l)).length, names.length + 1, run.out)
-  assert.match(run.line('UTC+11'), /no animation/)
-  for (const name of names) assert.match(run.line(name), /^UTC.* ok .*loads, 78\.00 s long, digits reach zero at 65\.00 s/)
-  assert.match(run.line('next_year.json'), /unused/)
+  assert.equal(names.length, 12)
+  assert.equal(run.lines.filter((l) => /^UTC[+-]\d/.test(l)).length, 12, run.out)
+  for (const name of names) assert.match(run.line(name), / ok .*loads, 78\.00 s long, digits reach zero at 65\.00 s/)
+  assert.ok(run.lines.includes('unused: next_year.json'), run.out)
+  assert.deepEqual(run.problems, [])
 })
 
-test('failures: zero too far off, missing, unreadable JSON, the same file twice', () => {
+test('the stand-ins: the one problem is that 01 and 02 are the same picture', () => {
+  const run = check((dir) => fs.copyFileSync(path.join(dir, names[1]), path.join(dir, names[0])))
+  assert.equal(run.status, 1, run.out)
+  assert.equal(run.problems.length, 1, run.out)
+  assert.ok(run.problems[0].includes(names[0]) && run.problems[0].includes(names[1]), run.out)
+})
+
+test('problems: zero too far off and a file that does not load. A missing file is no animation', () => {
   const run = check((dir) => {
     write(dir, names[0], animation({ zero: 65.15, note: 'near' }))
     write(dir, names[1], animation({ zero: 65.3 }))
     fs.rmSync(path.join(dir, names[2]))
     write(dir, names[3], '{"fr":')
-    fs.copyFileSync(path.join(dir, names[5]), path.join(dir, names[4]))
   })
   assert.equal(run.status, 1, run.out)
   assert.match(run.line(names[0]), / ok /)
   assert.match(run.line(names[1]), /FAIL.*reach zero at 65\.30 s/)
-  assert.match(run.line(names[2]), /FAIL.*not in the folder/)
+  assert.match(run.line(names[2]), /no animation/)
   assert.match(run.line(names[3]), /FAIL.*does not load/)
-  assert.match(run.line(names[4]), /FAIL.*same file/)
-  assert.match(run.line(names[5]), /FAIL.*same file/)
+  assert.equal(run.problems.length, 2, run.out)
 })
 
 test('digits that cannot be read: the frames around 65 s are saved for a person', () => {
   const run = check((dir) => write(dir, names[0], animation({ digits: false })))
   assert.equal(run.status, 2, run.out)
   assert.match(run.line(names[0]), /LOOK.*loads/)
-  const saved = fs.readdirSync(path.join(run.dir, 'frames')).sort()
+  const saved = fs.readdirSync(run.frames).sort()
   assert.deepEqual(saved, [names[0].replace('.json', '_64.8s.png'), names[0].replace('.json', '_65.2s.png')])
 })

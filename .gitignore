@@ -1,2 +1,5 @@
 desktop.ini
 node_modules/
+# animations are never committed
+countdown-au27/
+lottie/

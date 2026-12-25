@@ -1,5 +1,5 @@
 // Opens the page in a headless browser. Nothing is served over the network:
-// every request is answered from this repository and one animation folder.
+// every request is answered from this repository and the two folders beside it.
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -16,11 +16,11 @@ export async function launch () {
   return chromium.launch({ executablePath: process.env.CHROMIUM || undefined })
 }
 
-// lottie: the folder the page sees as ../lottie/
-export async function serve (context, { lottie }) {
+// lottie, animations: the folders the page sees as ../lottie/ and ../countdown-au27/
+export async function serve (context, { lottie, animations }) {
   await context.route(ORIGIN + '/**', async (route) => {
     const [top, ...rest] = decodeURIComponent(new URL(route.request().url()).pathname).slice(1).split('/')
-    const root = { 'countdown-html': REPO, lottie }[top]
+    const root = { 'countdown-html': REPO, lottie, 'countdown-au27': animations }[top]
     const file = root && path.join(root, ...rest)
     if (file && fs.existsSync(file)) await route.fulfill({ path: file })
     else await route.fulfill({ status: 404, body: '' })

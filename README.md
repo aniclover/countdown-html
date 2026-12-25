@@ -3,22 +3,40 @@
 `countdown.html` is an overlay for OBS's browser source. It counts down to midnight,
 1 January 2027, one region after another from UTC+14 to UTC-12, and then shows
 "Welcome to 2027!". About 65 s before a midnight it plays that region's animation,
-if the page lists one. The clock of the computer must be right; its time zone does
+if there is one. The clock of the computer must be right; its time zone does
 not matter.
+
+The page's folder has two folders beside it:
+
+    countdown-html/   this repository: countdown.html
+    countdown-au27/   the twelve animations
+    lottie/           lottie.min.js
 
 ## Kept elsewhere
 
 - The copy OBS uses. A change here reaches the show only when that copy is replaced.
-- The animations and `lottie.min.js`, which the page loads from `../lottie/`.
+- The animations and `lottie.min.js`. They are never committed.
 - The page's licensed fonts (`assets/fonts/`, named in `assets/fonts.css`). Without
   them the text is drawn in a default font.
 
 ## Lists in the page
 
 - `CITY_OFFSETS`: the regions and their city text.
-- `CITY_HOSTS`: the animation file for each region that has one.
-- `PLACEHOLDER_HOSTS`: stand-ins for testing, used only with `countdown.html?placeholders=1`.
-  OBS must load the page without that option.
+- `CITY_HOSTS`: the twelve animation files, by region.
+
+A listed file that is missing or does not load leaves that region's text and digits
+running. Taking a file out of the folder is the way to switch one animation off.
+
+## Stand-ins
+
+Until the final files are there, last year's animations stand in under the new names.
+This copies them from `lottie/` (which it does not change) and prints each md5:
+
+    node tools/build-standins.mjs <lottie folder> [<new folder>]
+
+Melbourne (`01_AEDT`) has no picture yet and gets a copy of the Japan and Korea one, so
+on this folder the check reports one problem: 01 and 02 are the same file. To show only
+text and digits for Melbourne, take `01_AEDT` out of the folder.
 
 ## Checks
 
@@ -32,33 +50,41 @@ Node 26 (its time zone database must be 2026e or newer) and Playwright:
 use what is already on the computer instead. The tests use made-up animations and a
 stand-in for lottie; `LOTTIE_LIB=<path to lottie.min.js>` runs them with the real library.
 
+`ANIMATIONS=<countdown-au27 folder> LOTTIE_LIB=<lottie.min.js>` runs the day-long test on
+those files, through all twelve regions:
+
+    node --test --test-name-pattern="left open for a day" test/page.test.mjs
+
 The city check needs no browser: `node --test test/cities.test.mjs`.
 
 ## New animations
 
-The new files go next to the present ones, under new names. To go back, use the
-earlier page.
+No code changes.
 
-1. **Folder:** copy the new files into the animation folder (`lottie/`, beside the
-   page's folder). Keep the old files and `lottie.min.js` there.
-2. **List:** in `countdown.html`, change the file names in `CITY_HOSTS`. A region that
-   gets its first animation needs a new line there; remove its line, if any, from
-   `PLACEHOLDER_HOSTS`.
-3. **Command:**
+1. Keep a copy of `countdown-au27/`.
+2. Replace the contents of `countdown-au27/` with the new files, under the same names.
+3. Run the check:
 
-        npm run check-animations -- <animation folder>
+        npm run check-animations -- <path to countdown-au27>
 
-It prints one line for each of the twelve planned countdowns:
+   It takes the library from `lottie/` beside that folder; `--lottie <lottie.min.js>`
+   names another one.
+4. Reload the page in OBS.
+
+To go back, restore the kept copy of the folder and reload.
+
+It prints one line for each of the twelve countdowns:
 
 | Line | Meaning |
 | --- | --- |
 | `ok` | The file is there, loads, and its digits reach zero 65 s after its start (±0.2 s). |
-| `FAIL` | Missing, does not load, zero at the wrong time, or the same file as another region's. |
+| `FAIL` | Does not load, or reaches zero at the wrong time. |
 | `LOOK` | The zero time cannot be read from the file. Pictures from just before and after 65 s are saved; a person looks at them. Before 65 s they must not yet show zero, after it they must. |
-| `no animation` | The page lists no file for this countdown. Not a failure. |
+| `--` `no animation` | The file is not in the folder. Not a failure. |
 
-Files in the folder that the list does not name are printed as `unused`. The exit code
-is 0 when all is well, 1 after a `FAIL` and 2 when something needs a look.
+Then it lists files that no countdown uses (`unused`) and the problems (`problem:`): each
+`FAIL`, and two countdowns with the same file. The exit code is 0 with no problem, 1 with
+a problem and 2 when something needs a look.
 
 The zero time is read from the digit layers: one layer per number, named
 `...digit7...`, one second apart, in the main composition. Zero is one second after

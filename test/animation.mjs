@@ -23,10 +23,14 @@ export function animation ({ zero = 65, length = 78, digits = true, note = '' } 
   return { v: '5.12.1', nm: note, fr: FR, ip: 0, op: length * FR, w: 800, h: 800, assets: [], layers }
 }
 
-// A folder as the page expects it: the library and one file for every name.
-export function folder (dir, names, { library } = {}) {
-  fs.mkdirSync(dir, { recursive: true })
-  fs.copyFileSync(library || new URL('stub-lottie.js', import.meta.url).pathname, path.join(dir, 'lottie.min.js'))
-  for (const name of names) fs.writeFileSync(path.join(dir, name), JSON.stringify(animation({ note: name })))
-  return dir
+// The two folders the page expects beside its own: the library in lottie/, the
+// animations in countdown-au27/.
+export function folders (dir, names, { library } = {}) {
+  const lottie = path.join(dir, 'lottie')
+  const animations = path.join(dir, 'countdown-au27')
+  fs.mkdirSync(lottie, { recursive: true })
+  fs.mkdirSync(animations)
+  fs.copyFileSync(library || new URL('stub-lottie.js', import.meta.url).pathname, path.join(lottie, 'lottie.min.js'))
+  for (const name of names) fs.writeFileSync(path.join(animations, name), JSON.stringify(animation({ note: name })))
+  return { lottie, animations }
 }

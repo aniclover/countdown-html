@@ -1,17 +1,19 @@
 // The page in a headless browser with a faked clock and made-up animations.
+// ANIMATIONS=<countdown-au27 folder> and LOTTIE_LIB=<lottie.min.js> run it on real ones.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import { launch, serve, ORIGIN } from '../tools/browser.mjs'
-import { folder } from './animation.mjs'
+import { launch, serve, ORIGIN, REPO } from '../tools/browser.mjs'
+import { animation, folders } from './animation.mjs'
 import { regions, hosts } from './lists.mjs'
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'countdown-test-'))
 const names = Object.values(hosts()).map((p) => path.basename(p))
-// LOTTIE_LIB: run against the real lottie.min.js instead of the stand-in.
-const lottie = folder(path.join(tmp, 'lottie'), names, { library: process.env.LOTTIE_LIB })
+const library = process.env.LOTTIE_LIB
+const made = folders(path.join(tmp, 'made'), names, { library })
+if (process.env.ANIMATIONS) made.animations = path.resolve(process.env.ANIMATIONS)
 
 let browser
 test.before(async () => { browser = await launch() })
@@ -21,9 +23,9 @@ const midnight = (hours) => Date.UTC(2027, 0, 1) - hours * 3600e3
 const region = (hours) => regions().find((r) => Number(r.offset.slice(0, 3)) === hours).city
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-async function open (at, { query = '', timezoneId = 'UTC', route } = {}) {
+async function open (at, { timezoneId = 'UTC', route, from = made } = {}) {
   const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId })
-  await serve(context, { lottie })
+  await serve(context, from)
   if (route) await context.route(route[0], route[1])
   const page = await context.newPage()
   const errors = []
@@ -32,7 +34,7 @@ async function open (at, { query = '', timezoneId = 'UTC', route } = {}) {
   page.on('request', (r) => requests.push(path.basename(new URL(r.url()).pathname)))
   await page.clock.install({ time: at - 60e3 })
   await page.clock.pauseAt(at)
-  await page.goto(`${ORIGIN}/countdown-html/countdown.html${query}`)
+  await page.goto(`${ORIGIN}/countdown-html/countdown.html`)
   await page.clock.runFor(200)
   return { page, errors, requests, close: () => context.close() }
 }
@@ -57,7 +59,7 @@ const shown = (text) => / in (?:(\d+):)?(\d\d):(\d\d)$/.exec(text).slice(1).redu
 
 // Loading runs in real time, the page's clock does not.
 async function loaded (page) {
-  for (let i = 0; i < 500; i++) {
+  for (let i = 0; i < 3000; i++) {
     if ((await look(page)).loaded) return
     await page.clock.runFor(16)
     await sleep(10)
@@ -216,6 +218,7 @@ test('a failed load leaves text and digits', async () => {
     const seen = await look(page)
     next(seen, 0)
     assert.equal(seen.drawings, 0)
+    assert.equal(seen.box, false)
     await runUntil(page, midnight(0) + 16e3)
     next(await look(page), -1)
     assert.deepEqual(errors.filter((e) => !process.env.LOTTIE_LIB || !/JSON/.test(e)), [])
@@ -261,6 +264,8 @@ test('left open for a day: every region in turn, with its animation or none', { 
       assert.ok(Math.abs(shown(seen.text) - Math.max(left, 0) / 1000) <= 1, seen.text)
       assert.equal(seen.box, !!listed[offset], `${name}: animation box`)
       assert.equal(seen.drawings, listed[offset] ? 1 : 0, `${name}: drawings`)
+      if (listed[offset] && left === 0) assert.ok(Math.abs(seen.frame / 60 - 65) <= 1, `${name}: animation at ${seen.frame / 60} s at midnight`)
+      if (listed[offset] && left < 0) assert.ok(seen.frame / 60 >= 77, `${name}: animation at ${seen.frame / 60} s after midnight`)
     }
     await jumpTo(page, midnight(hours) + 15e3)
   }
@@ -271,35 +276,37 @@ test('left open for a day: every region in turn, with its animation or none', { 
   await close()
 })
 
-const MELBOURNE_PLACEHOLDER = 'AU26_CountdownTimer_01_JPKR.json'
-
-test('?placeholders=1: UTC+11 plays the placeholder, and UTC+9 plays it again from the start', async () => {
-  const { page, errors, requests, close } = await open(midnight(11) - 70e3, { query: '?placeholders=1' })
-  await loaded(page)
-  const first = await throughMidnight(page, 11)
-  finished(first)
-  next(first.moved, 10)
-  await page.clock.fastForward(midnight(9) - 70e3 - first.moved.now)
-  await page.clock.runFor(200)
-  if (!(await look(page)).text.includes(region(9))) await runUntil(page, midnight(9) - 66e3)
-  await loaded(page)
-  assert.equal((await look(page)).frame, 0)
-  finished(await throughMidnight(page, 9))
-  assert.equal(requests.filter((r) => r === MELBOURNE_PLACEHOLDER).length, 2)
+test('a listed file that is missing: text and digits through its midnight, nothing else', async () => {
+  const from = folders(path.join(tmp, 'missing'), names, { library })
+  fs.rmSync(path.join(from.animations, path.basename(hosts()['+01:00'])))
+  const { page, errors, close } = await open(midnight(1) - 70e3, { from })
+  const run = await throughMidnight(page, 1)
+  assert.ok(run.changes >= 65)
+  assert.equal(shown(run.last.text), 0)
+  for (const seen of [run.atZero, run.last, run.moved]) {
+    assert.equal(seen.box, false)
+    assert.equal(seen.drawings, 0)
+  }
+  next(run.moved, 0)
   assert.deepEqual(errors, [])
   await close()
 })
 
-test('without the option UTC+11 has no animation, no error and no empty box', async () => {
-  for (const query of ['', '?placeholders=0']) {
-    const { page, errors, requests, close } = await open(midnight(11) - 70e3, { query })
-    await runUntil(page, midnight(11) - 30e3)
-    const seen = await look(page)
-    next(seen, 11)
-    assert.equal(seen.box, false)
-    assert.equal(seen.drawings, 0)
-    assert.deepEqual(requests.filter((r) => r.endsWith('.json')), [])
-    assert.deepEqual(errors, [])
-    await close()
-  }
+test("new files in the folder play after a reload, with the same page", async () => {
+  const from = folders(path.join(tmp, 'swap'), names, { library })
+  const file = path.join(from.animations, path.basename(hosts()['+08:00']))
+  const source = fs.readFileSync(path.join(REPO, 'countdown.html'))
+  const { page, errors, close } = await open(midnight(8) - 68e3, { from })
+  await loaded(page)
+  assert.equal(await page.evaluate(() => app.lottieAnim.totalFrames), 78 * 60)
+  fs.writeFileSync(file, JSON.stringify(animation({ length: 77, note: 'new' })))
+  await page.reload()
+  await page.clock.runFor(200)
+  await loaded(page)
+  await runUntil(page, midnight(8) - 30e3)
+  assert.equal(await page.evaluate(() => app.lottieAnim.totalFrames), 77 * 60)
+  assert.equal((await look(page)).box, true)
+  assert.deepEqual(fs.readFileSync(path.join(REPO, 'countdown.html')), source)
+  assert.deepEqual(errors, [])
+  await close()
 })

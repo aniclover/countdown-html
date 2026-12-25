@@ -113,27 +113,21 @@
         { offset: '-11:00', city: 'UTC-11 Tāfuna, Alofi (Niue)' },
         { offset: '-12:00', city: 'UTC-12 Howland and Baker Islands (Uninhabited), End of Day AoE' }
       ]
+      // A file that is missing or does not load leaves that region's text and digits only.
       const CITY_HOSTS = {
-        '+09:00': '../lottie/AU26_CountdownTimer_01_JPKR.json',
-        '+08:00': '../lottie/AU26_CountdownTimer_02_UTC8.json',
-        '+07:00': '../lottie/AU26_CountdownTimer_03_WIB.json',
-        '+02:00': '../lottie/AU26_CountdownTimer_04_EET.json',
-        '+01:00': '../lottie/AU26_CountdownTimer_05_CET.json',
-        '+00:00': '../lottie/AU26_CountdownTimer_06_GMT.json',
-        '-03:00': '../lottie/AU26_CountdownTimer_07_ART.json',
-        '-05:00': '../lottie/AU26_CountdownTimer_08_EST.json',
-        '-06:00': '../lottie/AU26_CountdownTimer_09_CST.json',
-        '-07:00': '../lottie/AU26_CountdownTimer_10_MST.json',
-        '-08:00': '../lottie/AU26_CountdownTimer_11_PST.json'
+        '+11:00': '../countdown-au27/AU27_CountdownTimer_01_AEDT.json',
+        '+09:00': '../countdown-au27/AU27_CountdownTimer_02_JPKR.json',
+        '+08:00': '../countdown-au27/AU27_CountdownTimer_03_UTC8.json',
+        '+07:00': '../countdown-au27/AU27_CountdownTimer_04_WIB.json',
+        '+02:00': '../countdown-au27/AU27_CountdownTimer_05_EET.json',
+        '+01:00': '../countdown-au27/AU27_CountdownTimer_06_CET.json',
+        '+00:00': '../countdown-au27/AU27_CountdownTimer_07_GMT.json',
+        '-03:00': '../countdown-au27/AU27_CountdownTimer_08_ART.json',
+        '-05:00': '../countdown-au27/AU27_CountdownTimer_09_EST.json',
+        '-06:00': '../countdown-au27/AU27_CountdownTimer_10_CST.json',
+        '-07:00': '../countdown-au27/AU27_CountdownTimer_11_MST.json',
+        '-08:00': '../countdown-au27/AU27_CountdownTimer_12_PST.json'
       }
-      // placeholder until the Melbourne animation arrives
-      // Used only with ?placeholders=1, never in the show: its picture greets another region.
-      const PLACEHOLDER_HOSTS = {
-        '+11:00': '../lottie/AU26_CountdownTimer_01_JPKR.json'
-      }
-      const HOSTS = new URLSearchParams(window.location.search).get('placeholders') === '1'
-        ? Object.assign({}, PLACEHOLDER_HOSTS, CITY_HOSTS)
-        : CITY_HOSTS
       CITY_OFFSETS.forEach( (tz) => {
         const dateStr = REF_DATETIME_STR+tz.offset;
         // console.log(dateStr);
@@ -222,7 +216,7 @@
             }
             this.cityIndex = next
             console.log(`City updated to: ${CITY_OFFSETS[next].city}`)
-            if (typeof HOSTS[this.offset] !== 'undefined') {
+            if (typeof CITY_HOSTS[this.offset] !== 'undefined') {
               // The new city will be hosted
               this.host = this.offset
 
@@ -244,7 +238,7 @@
             }
           },
           preloadHost: function() {
-            var src = HOSTS[this.host]
+            var src = CITY_HOSTS[this.host]
             var lowerSrc = src.toLowerCase()
 
             if (lowerSrc.endsWith(".webm")) {
@@ -277,7 +271,7 @@
           },
           playHost: function() {
               if (this.host) {
-                var src = HOSTS[this.host]
+                var src = CITY_HOSTS[this.host]
                 var lowerSrc = src.toLowerCase()
                 
                 if (lowerSrc.endsWith(".webm") && this.$refs.hostVideo.paused) {
@@ -291,10 +285,10 @@
                   this.showHostedImg = true
                 } else if (lowerSrc.endsWith(".json")) {
                   console.log("Playing hosted Lottie json: "+src)
-                  this.showHostedLottie = true
                   const anim = this.lottieAnim
                   const midnight = CITY_OFFSETS[this.cityIndex].msTime
                   const start = () => {
+                    this.showHostedLottie = true
                     // If the page was loaded in the last minute, skip ahead so the digits still match the clock
                     const lateMs = VIDEO_PRE_MS - (midnight - new Date().getTime() + (1000 - TICK_INTERVAL_MS))
                     if (lateMs > 500) {
