@@ -34,12 +34,12 @@ function check (change = () => {}) {
 const write = (dir, name, data) => fs.writeFileSync(path.join(dir, name), typeof data === 'string' ? data : JSON.stringify(data))
 
 test('twelve good files: one line per planned countdown and no problem', () => {
-  const run = check((dir) => write(dir, 'next_year.json', animation()))
+  const run = check((dir) => write(dir, 'notes.txt', 'not an animation'))
   assert.equal(run.status, 0, run.out)
   assert.equal(names.length, 12)
   assert.equal(run.lines.filter((l) => /^UTC[+-]\d/.test(l)).length, 12, run.out)
   for (const name of names) assert.match(run.line(name), / ok .*loads, 78\.00 s long, digits reach zero at 65\.00 s/)
-  assert.ok(run.lines.includes('unused: next_year.json'), run.out)
+  assert.ok(run.lines.includes('unused: notes.txt'), run.out)
   assert.deepEqual(run.problems, [])
 })
 
@@ -63,6 +63,21 @@ test('problems: zero too far off and a file that does not load. A missing file i
   assert.match(run.line(names[2]), /no animation/)
   assert.match(run.line(names[3]), /FAIL.*does not load/)
   assert.equal(run.problems.length, 2, run.out)
+})
+
+test('a .json file under no expected name is a problem, with the closest name', () => {
+  const eet = names.find((n) => n.includes('EET'))
+  const typo = eet.replace('Countdown', 'Countown')
+  const run = check((dir) => {
+    fs.renameSync(path.join(dir, eet), path.join(dir, typo))
+    write(dir, 'Copy of ' + names[0].toUpperCase(), animation({ note: 'copy' }))
+  })
+  assert.equal(run.status, 1, run.out)
+  assert.match(run.line('UTC+2'), /no animation/)
+  assert.deepEqual(run.problems, [
+    `problem: ${typo} is not one of the expected names; closest: ${eet}`,
+    `problem: Copy of ${names[0].toUpperCase()} is not one of the expected names; closest: ${names[0]}`
+  ])
 })
 
 test('digits that cannot be read: the frames around 65 s are saved for a person', () => {

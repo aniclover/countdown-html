@@ -86,8 +86,9 @@ It prints one line for each of the twelve countdowns:
 | `LOOK` | The zero time cannot be read from the file. Pictures from just before and after 65 s are saved; a person looks at them. Before 65 s they must not yet show zero, after it they must. |
 | `--` `no animation` | The file is not in the folder. Not a failure. |
 
-Then it lists files that no countdown uses (`unused`) and the problems (`problem:`): each
-`FAIL`, and two countdowns with the same file. The exit code is 0 with no problem, 1 with
+Then it lists other files (`unused`) and the problems (`problem:`): each `FAIL`, two
+countdowns with the same file, and a `.json` file under a name the page does not list,
+with the closest listed name (most likely a misspelling). The exit code is 0 with no problem, 1 with
 a problem and 2 when something needs a look.
 
 The zero time is read from the digit layers: one layer per number, named

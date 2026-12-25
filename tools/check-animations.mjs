@@ -82,13 +82,33 @@ async function check () {
   // Two regions showing one picture is one problem, however they are listed.
   for (const same of Object.values(byContent)) if (same.length > 1) problems.push(`the same file for ${same.join(' and ')}`)
 
+  // Any other animation here is most likely a misspelt one.
   const used = new Set(Object.values(files).map((f) => f.name))
   for (const name of fs.readdirSync(folder).sort()) {
-    if (!used.has(name) && fs.statSync(path.join(folder, name)).isFile()) console.log(`unused: ${name}`)
+    if (used.has(name) || !fs.statSync(path.join(folder, name)).isFile()) continue
+    if (/\.json$/i.test(name)) problems.push(`${name} is not one of the expected names; closest: ${closest(name, [...used], folder)}`)
+    else console.log(`unused: ${name}`)
   }
   console.log(`${animated} of ${planned.length} countdowns have an animation`)
   for (const problem of problems) console.log(`problem: ${problem}`)
   return problems.length ? 1 : look ? 2 : 0
+}
+
+// The expected name fewest letters away; of two as close, the one the folder lacks.
+function closest (name, expected, folder) {
+  const rank = expected.map((e) => [distance(name.toLowerCase(), e.toLowerCase()), Number(fs.existsSync(path.join(folder, e))), e])
+  return rank.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2].localeCompare(b[2]))[0][2]
+}
+
+// Letters to add, drop or change to turn one text into the other.
+function distance (a, b) {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i]
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+    row = next
+  }
+  return row[b.length]
 }
 
 // The list as the show loads it: the page's address without options.
