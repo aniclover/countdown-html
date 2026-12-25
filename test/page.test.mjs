@@ -211,6 +211,27 @@ test('a slow load joins at the right point; one slower than the region is droppe
   await second.close()
 })
 
+test('OBS hides the source when the animation should start: shown again, it matches the clock', async () => {
+  const { page, errors, close } = await open(midnight(1) - 80e3)
+  await loaded(page)
+  // A hidden page gets no animation frames; its timers go on.
+  await page.evaluate(() => {
+    const draw = window.requestAnimationFrame
+    const waiting = []
+    window.requestAnimationFrame = (f) => waiting.push(f)
+    window.showAgain = () => { window.requestAnimationFrame = draw; waiting.forEach((f) => draw(f)) }
+  })
+  await runUntil(page, midnight(1) - 30e3)
+  await page.evaluate(() => window.showAgain())
+  await page.clock.runFor(100)
+  const seen = await look(page)
+  assert.equal(seen.box, true)
+  const zeroIn = 65 - seen.frame / 60
+  assert.ok(Math.abs(zeroIn - (midnight(1) - seen.now) / 1000) <= 0.5, `animation ${zeroIn} s before zero, ${seen.text}`)
+  assert.deepEqual(errors, [])
+  await close()
+})
+
 test('a failed load leaves text and digits', async () => {
   // Outside: given a cut-off file, lottie.min.js 5.13 throws inside its own loader
   // (it reads responseText of a 'json' request). Nothing of it shows on the page.

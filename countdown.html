@@ -286,16 +286,20 @@
                 } else if (lowerSrc.endsWith(".json")) {
                   console.log("Playing hosted Lottie json: "+src)
                   const anim = this.lottieAnim
-                  const midnight = CITY_OFFSETS[this.cityIndex].msTime
+                  const startsAt = CITY_OFFSETS[this.cityIndex].msTime - VIDEO_PRE_MS + (1000 - TICK_INTERVAL_MS)
+                  // Take every frame from the clock, like the digits. lottie's own play() counts from the
+                  // first drawn frame, and OBS draws none while the source is hidden.
+                  const draw = () => {
+                    if (this.lottieAnim !== anim) {
+                      return
+                    }
+                    const frame = (new Date().getTime() - startsAt) * anim.frameRate / 1000
+                    anim.goToAndStop(Math.min(Math.max(frame, 0), anim.totalFrames - 1), true)
+                    requestAnimationFrame(draw)
+                  }
                   const start = () => {
                     this.showHostedLottie = true
-                    // If the page was loaded in the last minute, skip ahead so the digits still match the clock
-                    const lateMs = VIDEO_PRE_MS - (midnight - new Date().getTime() + (1000 - TICK_INTERVAL_MS))
-                    if (lateMs > 500) {
-                      anim.goToAndPlay(lateMs, false)
-                    } else {
-                      anim.play()
-                    }
+                    draw()
                   }
                   if (anim.isLoaded) {
                     start()

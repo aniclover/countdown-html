@@ -12,6 +12,10 @@ The page's folder has two folders beside it:
     countdown-au27/   the twelve animations
     lottie/           lottie.min.js
 
+In the browser source, tick "Local file" and choose `countdown.html`. With a `file:///`
+address in the URL field the browser refuses to read the animations, and the page shows
+text and digits only.
+
 ## Kept elsewhere
 
 - The copy OBS uses. A change here reaches the show only when that copy is replaced.

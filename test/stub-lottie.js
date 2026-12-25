@@ -3,8 +3,6 @@
   function loadAnimation (options) {
     var listeners = {}
     var request = new XMLHttpRequest()
-    var from = 0
-    var startedAt = null
     var svg = null
     var anim = {
       isLoaded: false,
@@ -12,19 +10,10 @@
       totalFrames: 0,
       frameRate: 0,
       addEventListener: function (name, f) { (listeners[name] = listeners[name] || []).push(f) },
-      play: function () { if (startedAt === null) { startedAt = performance.now(); requestAnimationFrame(step) } },
-      goToAndPlay: function (value, isFrame) { seek(value, isFrame); startedAt = null; anim.play() },
-      goToAndStop: function (value, isFrame) { seek(value, isFrame); startedAt = null },
-      destroy: function () { listeners = {}; startedAt = null; request.abort(); if (svg) svg.remove() }
-    }
-    function seek (value, isFrame) {
-      from = anim.currentFrame = Math.min(isFrame ? value : value * anim.frameRate / 1000, anim.totalFrames - 1)
-    }
-    function step () {
-      if (startedAt === null) return
-      var frame = from + (performance.now() - startedAt) * anim.frameRate / 1000
-      anim.currentFrame = Math.min(frame, anim.totalFrames - 1)
-      if (frame < anim.totalFrames - 1) requestAnimationFrame(step)
+      goToAndStop: function (value, isFrame) {
+        anim.currentFrame = Math.min(isFrame ? value : value * anim.frameRate / 1000, anim.totalFrames - 1)
+      },
+      destroy: function () { listeners = {}; request.abort(); if (svg) svg.remove() }
     }
     function emit (name) { (listeners[name] || []).forEach(function (f) { f() }) }
     request.onload = function () {
