@@ -1,0 +1,299 @@
+// The page in a headless browser with a faked clock and made-up animations.
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import test from 'node:test'
+import { launch, serve, ORIGIN } from '../tools/browser.mjs'
+import { folder } from './animation.mjs'
+import { regions, hosts } from './lists.mjs'
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'countdown-test-'))
+const names = Object.values(hosts()).map((p) => path.basename(p))
+// LOTTIE_LIB: run against the real lottie.min.js instead of the stand-in.
+const lottie = folder(path.join(tmp, 'lottie'), names, { library: process.env.LOTTIE_LIB })
+
+let browser
+test.before(async () => { browser = await launch() })
+test.after(async () => { await browser.close(); fs.rmSync(tmp, { recursive: true, force: true }) })
+
+const midnight = (hours) => Date.UTC(2027, 0, 1) - hours * 3600e3
+const region = (hours) => regions().find((r) => Number(r.offset.slice(0, 3)) === hours).city
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+async function open (at, { query = '', timezoneId = 'UTC', route } = {}) {
+  const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId })
+  await serve(context, { lottie })
+  if (route) await context.route(route[0], route[1])
+  const page = await context.newPage()
+  const errors = []
+  const requests = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('request', (r) => requests.push(path.basename(new URL(r.url()).pathname)))
+  await page.clock.install({ time: at - 60e3 })
+  await page.clock.pauseAt(at)
+  await page.goto(`${ORIGIN}/countdown-html/countdown.html${query}`)
+  await page.clock.runFor(200)
+  return { page, errors, requests, close: () => context.close() }
+}
+
+// What a viewer sees.
+const look = (page) => page.evaluate(() => {
+  const visible = (e) => e && e.getClientRects().length > 0
+  const text = Array.from(document.querySelectorAll('.minor-container')).filter(visible).map((e) => e.innerText.replace(/\s+/g, ' ').trim())
+  const anim = app.lottieAnim
+  return {
+    now: Date.now(),
+    text: text.join(' | '),
+    box: visible(document.getElementById('lottie')),
+    drawings: document.querySelectorAll('#lottie svg').length,
+    frame: anim && anim.currentFrame,
+    loaded: !!(anim && anim.isLoaded)
+  }
+})
+
+const next = (seen, hours) => assert.ok(seen.text.startsWith(`NEXT REGION: ${region(hours)} in `), `${seen.text} is not the countdown to UTC${hours}`)
+const shown = (text) => / in (?:(\d+):)?(\d\d):(\d\d)$/.exec(text).slice(1).reduce((s, part) => s * 60 + Number(part || 0), 0)
+
+// Loading runs in real time, the page's clock does not.
+async function loaded (page) {
+  for (let i = 0; i < 500; i++) {
+    if ((await look(page)).loaded) return
+    await page.clock.runFor(16)
+    await sleep(10)
+  }
+  assert.fail('the animation did not load')
+}
+
+async function runUntil (page, at) {
+  const now = await page.evaluate(() => Date.now())
+  if (at > now) await page.clock.runFor(at - now)
+}
+
+// Runs through one midnight in 100 ms steps and checks digits and animation on the way.
+async function throughMidnight (page, hours) {
+  const M = midnight(hours)
+  let previous = await look(page)
+  let atZero = null
+  let last = null
+  let changes = 0
+  while (previous.now < M + 16e3) {
+    await page.clock.runFor(100)
+    const seen = await look(page)
+    if (!seen.text.startsWith(`NEXT REGION: ${region(hours)} `)) return { atZero, last, changes, moved: seen }
+    const left = (M - seen.now) / 1000
+    if (seen.text !== previous.text) {
+      assert.ok(Math.abs(shown(seen.text) - Math.max(left, 0)) <= 0.5, `${seen.text} shown ${left} s before midnight`)
+      changes++
+    } else if (left > 0) {
+      assert.ok(Math.abs(shown(seen.text) - left) <= 1.1, `${seen.text} still shown ${left} s before midnight`)
+    }
+    if (atZero === null && left <= 0) atZero = seen
+    last = previous = seen
+  }
+  assert.fail('the page did not move on')
+}
+
+function finished ({ atZero, last }) {
+  assert.ok(atZero.box, 'the animation is not shown at midnight')
+  assert.ok(Math.abs(atZero.frame / 60 - 65) <= 0.5, `animation at ${atZero.frame / 60} s at midnight`)
+  assert.ok(last.frame >= 78 * 60 - 2, `animation only at ${last.frame / 60} s when the page moved on`)
+}
+
+test('one midnight: digits follow the clock and the animation finishes', async () => {
+  const { page, errors, close } = await open(midnight(-7) - 70e3)
+  await loaded(page)
+  assert.equal((await look(page)).box, false, 'shown before the last minute')
+  const run = await throughMidnight(page, -7)
+  assert.ok(run.changes >= 65)
+  assert.equal(shown(run.last.text), 0)
+  finished(run)
+  next(run.moved, -8)
+  assert.deepEqual(errors, [])
+  await close()
+})
+
+test('loaded before: the next region and the time left', async () => {
+  const { page, errors, close } = await open(midnight(14) - 2 * 3600e3 - 5 * 60e3)
+  const seen = await look(page)
+  next(seen, 14)
+  assert.ok(Math.abs(shown(seen.text) - (midnight(14) - seen.now) / 1000) <= 1)
+  assert.deepEqual(errors, [])
+  await close()
+})
+
+test('loaded in the last minute: joins the animation where the clock is', async () => {
+  for (const before of [40e3, 3e3]) {
+    const { page, errors, close } = await open(midnight(1) - before)
+    next(await look(page), 1)
+    await loaded(page)
+    const run = await throughMidnight(page, 1)
+    finished(run)
+    assert.deepEqual(errors, [])
+    await close()
+  }
+})
+
+test('loaded after the last region, and left open past it: the welcome text only', async () => {
+  for (const at of [midnight(-12) + 5e3, midnight(-12) + 3600e3 + 60e3, midnight(-12) + 40 * 3600e3]) {
+    const { page, errors, close } = await open(at)
+    await page.clock.runFor(2000)
+    const seen = await look(page)
+    assert.equal(seen.text, 'Welcome to 2027!')
+    assert.equal(seen.box, false)
+    assert.deepEqual(errors, [])
+    await close()
+  }
+})
+
+test('a computer that sleeps past the end wakes to the welcome text and loads nothing', async () => {
+  const { page, errors, requests, close } = await open(midnight(1) - 1800e3)
+  await loaded(page)
+  await page.clock.fastForward(48 * 3600e3)
+  await page.clock.runFor(3000)
+  const animations = () => requests.filter((r) => r.endsWith('.json')).length
+  const before = animations()
+  await page.clock.runFor(3000)
+  assert.equal((await look(page)).text, 'Welcome to 2027!')
+  assert.equal(animations(), before)
+  assert.deepEqual(errors, [])
+  await close()
+})
+
+test('a finished animation is gone when the next region starts', async () => {
+  const { page, errors, close } = await open(midnight(7) - 68e3)
+  await loaded(page)
+  const { moved } = await throughMidnight(page, 7)
+  next(moved, 6)
+  assert.equal(moved.box, false)
+  assert.equal(moved.drawings, 0)
+  assert.deepEqual(errors, [])
+  await close()
+})
+
+test('a slow load joins at the right point; one slower than the region is dropped', async () => {
+  let release
+  const held = new Promise((resolve) => { release = resolve })
+  const slow = [`**/${path.basename(hosts()['+07:00'])}`, async (r) => { await held; await r.fallback() }]
+  const { page, errors, close } = await open(midnight(7) - 68e3, { route: slow })
+  await runUntil(page, midnight(7) - 20e3)
+  next(await look(page), 7)
+  release()
+  await loaded(page)
+  await runUntil(page, midnight(7))
+  const atZero = await look(page)
+  assert.ok(Math.abs(atZero.frame / 60 - 65) <= 0.5, `animation at ${atZero.frame / 60} s at midnight`)
+  assert.deepEqual(errors, [])
+  await close()
+
+  let late
+  const never = new Promise((resolve) => { late = resolve })
+  const stuck = [`**/${path.basename(hosts()['+07:00'])}`, async (r) => { await never; await r.fallback().catch(() => {}) }]
+  const second = await open(midnight(7) - 68e3, { route: stuck })
+  await runUntil(second.page, midnight(7) + 20e3)
+  late()
+  await sleep(300)
+  await second.page.clock.runFor(1000)
+  const seen = await look(second.page)
+  next(seen, 6)
+  assert.equal(seen.box, false)
+  assert.equal(seen.drawings, 0)
+  assert.deepEqual(second.errors, [])
+  await second.close()
+})
+
+test('a failed load leaves text and digits', async () => {
+  for (const answer of [(r) => r.abort(), (r) => r.fulfill({ status: 404, body: '' }), (r) => r.fulfill({ body: '{"fr":' })]) {
+    const { page, errors, close } = await open(midnight(0) - 68e3, { route: ['**/*Timer*', answer] })
+    await runUntil(page, midnight(0) - 10e3)
+    const seen = await look(page)
+    next(seen, 0)
+    assert.equal(seen.drawings, 0)
+    await runUntil(page, midnight(0) + 16e3)
+    next(await look(page), -1)
+    assert.deepEqual(errors.filter((e) => !process.env.LOTTIE_LIB || !/JSON/.test(e)), [])
+    await close()
+  }
+})
+
+test('without the lottie library the digits keep running', async () => {
+  const { page, errors, close } = await open(midnight(0) - 70e3, { route: ['**/lottie.min.js', (r) => r.abort()] })
+  await runUntil(page, midnight(0) - 30e3)
+  const seen = await look(page)
+  next(seen, 0)
+  assert.ok(Math.abs(shown(seen.text) - 30) <= 1, seen.text)
+  assert.deepEqual(errors, [])
+  await close()
+})
+
+test('the computer clock may be in any time zone, in daylight time or not', async () => {
+  for (const timezoneId of ['Australia/Melbourne', 'America/Santiago', 'America/St_Johns', 'Asia/Kolkata', 'Europe/London', 'Pacific/Kiritimati', 'Etc/GMT+12']) {
+    const { page, errors, close } = await open(midnight(2) - 90e3, { timezoneId })
+    const seen = await look(page)
+    next(seen, 2)
+    assert.ok(Math.abs(shown(seen.text) - 90) <= 1, `${timezoneId}: ${seen.text}`)
+    assert.deepEqual(errors, [])
+    await close()
+  }
+})
+
+test('left open for a day: every region in turn, with its animation or none', { timeout: 600e3 }, async () => {
+  const listed = hosts()
+  const { page, errors, requests, close } = await open(midnight(14) - 3600e3)
+  for (let hours = 14; hours >= -12; hours--) {
+    const name = region(hours)
+    const offset = regions().find((r) => r.city === name).offset
+    // jump to 70 s before midnight, then run through it
+    await page.clock.fastForward(midnight(hours) - 70e3 - await page.evaluate(() => Date.now()))
+    await page.clock.runFor(200)
+    next(await look(page), hours)
+    if (listed[offset]) await loaded(page)
+    for (const left of [30e3, 0, -12e3]) {
+      await runUntil(page, midnight(hours) - left)
+      const seen = await look(page)
+      next(seen, hours)
+      assert.ok(Math.abs(shown(seen.text) - Math.max(left, 0) / 1000) <= 1, seen.text)
+      assert.equal(seen.box, !!listed[offset], `${name}: animation box`)
+      assert.equal(seen.drawings, listed[offset] ? 1 : 0, `${name}: drawings`)
+    }
+    await runUntil(page, midnight(hours) + 15e3)
+  }
+  await page.clock.runFor(2000)
+  assert.equal((await look(page)).text, 'Welcome to 2027!')
+  assert.deepEqual(requests.filter((r) => r.endsWith('.json')), Object.values(listed).map((p) => path.basename(p)))
+  assert.deepEqual(errors, [])
+  await close()
+})
+
+const MELBOURNE_PLACEHOLDER = 'AU26_CountdownTimer_01_JPKR.json'
+
+test('?placeholders=1: UTC+11 plays the placeholder, and UTC+9 plays it again from the start', async () => {
+  const { page, errors, requests, close } = await open(midnight(11) - 70e3, { query: '?placeholders=1' })
+  await loaded(page)
+  const first = await throughMidnight(page, 11)
+  finished(first)
+  next(first.moved, 10)
+  await page.clock.fastForward(midnight(9) - 70e3 - first.moved.now)
+  await page.clock.runFor(200)
+  if (!(await look(page)).text.includes(region(9))) await runUntil(page, midnight(9) - 66e3)
+  await loaded(page)
+  assert.equal((await look(page)).frame, 0)
+  finished(await throughMidnight(page, 9))
+  assert.equal(requests.filter((r) => r === MELBOURNE_PLACEHOLDER).length, 2)
+  assert.deepEqual(errors, [])
+  await close()
+})
+
+test('without the option UTC+11 has no animation, no error and no empty box', async () => {
+  for (const query of ['', '?placeholders=0']) {
+    const { page, errors, requests, close } = await open(midnight(11) - 70e3, { query })
+    await runUntil(page, midnight(11) - 30e3)
+    const seen = await look(page)
+    next(seen, 11)
+    assert.equal(seen.box, false)
+    assert.equal(seen.drawings, 0)
+    assert.deepEqual(requests.filter((r) => r.endsWith('.json')), [])
+    assert.deepEqual(errors, [])
+    await close()
+  }
+})

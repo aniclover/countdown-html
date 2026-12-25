@@ -102,17 +102,16 @@
         { offset: '+00:00', city: 'UTC+0 London, Lisbon, Monrovia, Canary Islands' },
         { offset: '-01:00', city: 'UTC-1 Ponta Delgada (Azores)' },
         { offset: '-02:00', city: 'UTC-2 Nuuk, Ittoqqortoormiit, Fernando de Noronha, South Georgia' },
-        { offset: '-03:00', city: 'UTC-3 Buenos Aires, Sao Paulo, Santiago' },
+        { offset: '-03:00', city: 'UTC-3 Buenos Aires, São Paulo, Santiago' },
         { offset: '-04:00', city: 'UTC-4 Halifax, Caracas, Santo Domingo, Pituffik' },
         { offset: '-05:00', city: 'UTC-5 New York, Toronto, Winnipeg, Lima, Port-au-Prince, Bogotá' },
         { offset: '-06:00', city: 'UTC-6 Edmonton, Calgary, Chicago, Mexico City, Managua' },
-        { offset: '-07:00', city: 'UTC-7 Denver, Vancouver, Ciudad Juarez' },
+        { offset: '-07:00', city: 'UTC-7 Denver, Vancouver, Ciudad Juárez' },
         { offset: '-08:00', city: 'UTC-8 San Francisco, Los Angeles, Seattle, Tijuana' },
         { offset: '-09:00', city: 'UTC-9 Anchorage, Rikitea' },
         { offset: '-10:00', city: 'UTC-10 Honolulu, Avarua (Cook Islands)' },
         { offset: '-11:00', city: 'UTC-11 Tāfuna, Alofi (Niue)' },
-        { offset: '-12:00', city: 'UTC-12 Howland and Baker Islands (Uninhabited), End of Day AoE' },
-        { offset: '-13:00', city: '2027 AoE'}
+        { offset: '-12:00', city: 'UTC-12 Howland and Baker Islands (Uninhabited), End of Day AoE' }
       ]
       const CITY_HOSTS = {
         '+09:00': '../lottie/AU26_CountdownTimer_01_JPKR.json',
@@ -127,6 +126,14 @@
         '-07:00': '../lottie/AU26_CountdownTimer_10_MST.json',
         '-08:00': '../lottie/AU26_CountdownTimer_11_PST.json'
       }
+      // placeholder until the Melbourne animation arrives
+      // Used only with ?placeholders=1, never in the show: its picture greets another region.
+      const PLACEHOLDER_HOSTS = {
+        '+11:00': '../lottie/AU26_CountdownTimer_01_JPKR.json'
+      }
+      const HOSTS = new URLSearchParams(window.location.search).get('placeholders') === '1'
+        ? Object.assign({}, PLACEHOLDER_HOSTS, CITY_HOSTS)
+        : CITY_HOSTS
       CITY_OFFSETS.forEach( (tz) => {
         const dateStr = REF_DATETIME_STR+tz.offset;
         // console.log(dateStr);
@@ -147,8 +154,7 @@
           showHostedVideo: false,
           showHostedImg: false,
           showHostedLottie: false,
-          lottieAnim: null,
-          city_hosts: CITY_HOSTS
+          lottieAnim: null
         },
         computed: {
           city: function () {
@@ -189,6 +195,9 @@
                 return
               }
               this.updateCity()
+              if (this.eodaoe) {
+                return
+              }
               msUntil = CITY_OFFSETS[this.cityIndex].msTime - msNow
             } else if (msUntil <= VIDEO_PRE_MS + TICK_INTERVAL_MS) {
               this.playHost()
@@ -202,43 +211,41 @@
           },
           updateCity: function () {
             const now = new Date().getTime()
-            for (let i=0; i<CITY_OFFSETS.length; i++) {
-              const msUntil = CITY_OFFSETS[i].msTime - now
-              if (msUntil > 0) {
-                this.cityIndex = i
-                break
-              }
-            }
-            if (this.cityIndex === CITY_OFFSETS.length-1) {
-              // We're past EOD AOE, no more countdowns
+            const next = CITY_OFFSETS.findIndex((tz) => tz.msTime - now > 0)
+            // The last region's animation must not stay on screen.
+            this.clearHost()
+            if (next === -1) {
               clearInterval(this.interval)
               this.eodaoe = true
               console.log("EOD AOE - Countdown complete!")
+              return
             }
-            if (this.cityIndex === -1) {
-              console.log(`${REF_DATETIME_STR} is in the past for all time zones`)
-              this.host = null
-              this.eodaoe = true
-            } else {
-              console.log(`City updated to: ${CITY_OFFSETS[this.cityIndex].city}`)
-              if (typeof CITY_HOSTS[this.offset] !== 'undefined') {
-                // The new city will be hosted
-                this.host = this.offset
+            this.cityIndex = next
+            console.log(`City updated to: ${CITY_OFFSETS[next].city}`)
+            if (typeof HOSTS[this.offset] !== 'undefined') {
+              // The new city will be hosted
+              this.host = this.offset
 
-                // Prepare host video
-                this.preloadHost()
-              } else {
-                this.host = null
-              }
-            }            
-            return this.cityIndex
+              // Prepare host video
+              this.preloadHost()
+            }
           },
-          preloadHost: function() {
-            var src = CITY_HOSTS[this.host]
-            var lowerSrc = src.toLowerCase()
+          clearHost: function () {
+            this.host = null
             this.showHostedImg = false
             this.showHostedVideo = false
             this.showHostedLottie = false
+            this.$refs.hostVideo.pause()
+            this.$refs.hostVideo.removeAttribute('src')
+            this.$refs.hostImg.removeAttribute('src')
+            if (this.lottieAnim !== null) {
+              this.lottieAnim.destroy()
+              this.lottieAnim = null
+            }
+          },
+          preloadHost: function() {
+            var src = HOSTS[this.host]
+            var lowerSrc = src.toLowerCase()
 
             if (lowerSrc.endsWith(".webm")) {
               this.$refs.hostVideo.src = src
@@ -250,8 +257,11 @@
               console.log("Preload hosted APNG: "+src)
             } else if (lowerSrc.endsWith(".json")) {
               // Presume json is lottie JSON
-              if (this.lottieAnim !== null) {
-                this.lottieAnim.destroy()
+              if (typeof bodymovin === 'undefined') {
+                // The library lies outside this folder. Without it, show text and digits only.
+                console.log("No lottie library, not playing: "+src)
+                this.host = null
+                return
               }
               this.lottieAnim = bodymovin.loadAnimation({
                 container: document.getElementById('lottie'), // Required
@@ -267,7 +277,7 @@
           },
           playHost: function() {
               if (this.host) {
-                var src = CITY_HOSTS[this.host]
+                var src = HOSTS[this.host]
                 var lowerSrc = src.toLowerCase()
                 
                 if (lowerSrc.endsWith(".webm") && this.$refs.hostVideo.paused) {
