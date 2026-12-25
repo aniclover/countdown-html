@@ -79,6 +79,25 @@ async function jumpTo (page, at) {
   await runUntil(page, at)
 }
 
+// A hidden page gets no animation frames; its timers go on. An emulation, not a real OBS.
+const hide = (page) => page.evaluate(() => {
+  const draw = window.requestAnimationFrame
+  const waiting = []
+  window.requestAnimationFrame = (f) => waiting.push(f)
+  window.showAgain = () => { window.requestAnimationFrame = draw; waiting.forEach((f) => draw(f)) }
+})
+const show = (page) => page.evaluate(() => window.showAgain())
+
+// The animation is where the clock says: it reaches zero 65 s after its start.
+async function matchesClock (page, hours) {
+  await page.clock.runFor(100)
+  const seen = await look(page)
+  next(seen, hours)
+  assert.equal(seen.box, true)
+  const zeroIn = 65 - seen.frame / 60
+  assert.ok(Math.abs(zeroIn - (midnight(hours) - seen.now) / 1000) <= 0.5, `animation ${zeroIn} s before zero, ${seen.text}`)
+}
+
 // Runs through one midnight in 100 ms steps and checks digits and animation on the way.
 async function throughMidnight (page, hours) {
   const M = midnight(hours)
@@ -214,15 +233,9 @@ test('a slow load joins at the right point; one slower than the region is droppe
 test('OBS hides the source when the animation should start: shown again, it matches the clock', async () => {
   const { page, errors, close } = await open(midnight(1) - 80e3)
   await loaded(page)
-  // A hidden page gets no animation frames; its timers go on.
-  await page.evaluate(() => {
-    const draw = window.requestAnimationFrame
-    const waiting = []
-    window.requestAnimationFrame = (f) => waiting.push(f)
-    window.showAgain = () => { window.requestAnimationFrame = draw; waiting.forEach((f) => draw(f)) }
-  })
+  await hide(page)
   await runUntil(page, midnight(1) - 30e3)
-  await page.evaluate(() => window.showAgain())
+  await show(page)
   await page.clock.runFor(100)
   const seen = await look(page)
   assert.equal(seen.box, true)
@@ -230,6 +243,59 @@ test('OBS hides the source when the animation should start: shown again, it matc
   assert.ok(Math.abs(zeroIn - (midnight(1) - seen.now) / 1000) <= 0.5, `animation ${zeroIn} s before zero, ${seen.text}`)
   assert.deepEqual(errors, [])
   await close()
+})
+
+test('hidden and shown twice: each time the animation matches the clock', async () => {
+  const { page, errors, close } = await open(midnight(1) - 80e3)
+  await loaded(page)
+  for (const [from, to] of [[-75e3, -50e3], [-40e3, -10e3]]) {
+    await runUntil(page, midnight(1) + from)
+    await hide(page)
+    await runUntil(page, midnight(1) + to)
+    await show(page)
+    await matchesClock(page, 1)
+  }
+  finished(await throughMidnight(page, 1))
+  assert.deepEqual(errors, [])
+  await close()
+})
+
+test('hidden until after midnight: the animation shows the greeting part, then goes', async () => {
+  const { page, errors, close } = await open(midnight(1) - 80e3)
+  await loaded(page)
+  await hide(page)
+  await runUntil(page, midnight(1) + 7e3)
+  await show(page)
+  await matchesClock(page, 1)
+  await runUntil(page, midnight(1) + 15e3)
+  const moved = await look(page)
+  next(moved, 0)
+  assert.equal(moved.box, false)
+  assert.deepEqual(errors, [])
+  await close()
+})
+
+test('hidden across a change of region: nothing left of the old one, the new one matches', async () => {
+  // Shown again before the next animation starts, and only after it should have.
+  for (const shownAt of [midnight(0) - 30 * 60e3, midnight(0) - 20e3]) {
+    const { page, errors, close } = await open(midnight(1) - 80e3)
+    await loaded(page)
+    await runUntil(page, midnight(1) - 50e3)
+    await hide(page)
+    await jumpTo(page, midnight(1) + 20e3)
+    await loaded(page)
+    await jumpTo(page, shownAt)
+    await show(page)
+    if (shownAt < midnight(0) - 70e3) {
+      await page.clock.runFor(100)
+      assert.equal((await look(page)).box, false)
+      await jumpTo(page, midnight(0) - 20e3)
+    }
+    await matchesClock(page, 0)
+    assert.equal((await look(page)).drawings, 1)
+    assert.deepEqual(errors, [])
+    await close()
+  }
 })
 
 test('a failed load leaves text and digits', async () => {
