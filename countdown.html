@@ -82,30 +82,32 @@
       const REF_DATETIME_STR = '2027-01-01T00:00:00'
       const VIDEO_PRE_MS = 66000
       const TICK_INTERVAL_MS = 100
+      // The animations run 78 s, so they end 13 s after midnight. Keep the region until then.
+      const AFTER_MIDNIGHT_MS = 13000
       var CITY_OFFSETS = [
-        { offset: '+14:00', city: 'UTC+14 Apia, Tabwakea Village, Line Islands' },
-        { offset: '+13:00', city: 'UTC+13 Auckland, Suva (Fiji), Tokelau, Tonga' },
-        { offset: '+12:00', city: 'UTC+12 Marshall Islands, Nauru, Tuvalu, Petroavlovsk-Kamchatsky' },
-        { offset: '+11:00', city: 'UTC+11 Sydney, Nouméa, Solomon Islands, Vanuatu, Yuzhno-Sakhalinsk' },
+        { offset: '+14:00', city: 'UTC+14 Tabwakea Village, Line Islands (Kiribati)' },
+        { offset: '+13:00', city: 'UTC+13 Auckland, Apia (Samoa), Tokelau, Tonga' },
+        { offset: '+12:00', city: 'UTC+12 Suva (Fiji), Marshall Islands, Nauru, Tuvalu, Petropavlovsk-Kamchatsky' },
+        { offset: '+11:00', city: 'UTC+11 Melbourne, Sydney, Nouméa, Solomon Islands, Vanuatu, Yuzhno-Sakhalinsk' },
         { offset: '+10:00', city: 'UTC+10 Brisbane, Guam, Papua New Guinea, Khabarovsk' },
         { offset: '+09:00', city: 'UTC+9 Tokyo, Seoul, East Timor, Yakutsk' },
         { offset: '+08:00', city: 'UTC+8 Taipei, Singapore, Hong Kong, Manila, Ulan Bator, Irkutsk' },
         { offset: '+07:00', city: 'UTC+7 Bangkok, Jakarta, Hanoi, Phnom Penh, Novosibirsk' },
-        { offset: '+06:00', city: 'UTC+6 Dhaka, Thumphu (Bhutan), Bishkek (Kyrgyzstan), Omsk' },
+        { offset: '+06:00', city: 'UTC+6 Dhaka, Thimphu (Bhutan), Bishkek (Kyrgyzstan), Omsk' },
         { offset: '+05:00', city: 'UTC+5 Karachi, Tashkent, Malé (Maldives), Yekaterinburg' },
         { offset: '+04:00', city: 'UTC+4 Dubai, Seychelles, Tbilisi, Samara' },
         { offset: '+03:00', city: 'UTC+3 Moscow, Istanbul, Baghdad, Djibouti' },
         { offset: '+02:00', city: 'UTC+2 Helsinki, Cairo, Athens, Jerusalem, Harare' },
         { offset: '+01:00', city: 'UTC+1 Barcelona, Amsterdam, Berlin, Brussels, Tunis' },
         { offset: '+00:00', city: 'UTC+0 London, Lisbon, Monrovia, Canary Islands' },
-        { offset: '-01:00', city: 'UTC-1 Ponta Delgada, Ittoqqortoormiit' },
-        { offset: '-02:00', city: 'UTC-2 Fernando de Noronha, South Georgia & South Sandwich Islands' },
-        { offset: '-03:00', city: 'UTC-3 Sao Paulo, Buenos Aires, Santiago, Nuuk' },
-        { offset: '-04:00', city: 'UTC-4 Halifax, Caracas, Santo Domingo, Pitugfik' },
-        { offset: '-05:00', city: 'UTC-5 New York, Toronto, Lima, Port-au-Prince, Bogotá' },
-        { offset: '-06:00', city: 'UTC-6 Chicago, Winnipeg, Mexico City, Managua' },
-        { offset: '-07:00', city: 'UTC-7 Edmonton, Denver, Ciudad Juarez' },
-        { offset: '-08:00', city: 'UTC-8 San Francisco, Vancouver, Los Angeles, Tijuana' },
+        { offset: '-01:00', city: 'UTC-1 Ponta Delgada (Azores)' },
+        { offset: '-02:00', city: 'UTC-2 Nuuk, Ittoqqortoormiit, Fernando de Noronha, South Georgia' },
+        { offset: '-03:00', city: 'UTC-3 Buenos Aires, Sao Paulo, Santiago' },
+        { offset: '-04:00', city: 'UTC-4 Halifax, Caracas, Santo Domingo, Pituffik' },
+        { offset: '-05:00', city: 'UTC-5 New York, Toronto, Winnipeg, Lima, Port-au-Prince, Bogotá' },
+        { offset: '-06:00', city: 'UTC-6 Edmonton, Calgary, Chicago, Mexico City, Managua' },
+        { offset: '-07:00', city: 'UTC-7 Denver, Vancouver, Ciudad Juarez' },
+        { offset: '-08:00', city: 'UTC-8 San Francisco, Los Angeles, Seattle, Tijuana' },
         { offset: '-09:00', city: 'UTC-9 Anchorage, Rikitea' },
         { offset: '-10:00', city: 'UTC-10 Honolulu, Avarua (Cook Islands)' },
         { offset: '-11:00', city: 'UTC-11 Tāfuna, Alofi (Niue)' },
@@ -172,8 +174,8 @@
           }
         },
         mounted: function () {
-          this.updateCity()
           this.interval = setInterval(this.tick, TICK_INTERVAL_MS)
+          this.updateCity()
         },
         methods: {
           tick: function () {
@@ -183,16 +185,10 @@
             const msNow = new Date().getTime()
             let msUntil = CITY_OFFSETS[this.cityIndex].msTime - msNow + (1000 - TICK_INTERVAL_MS)
             if (msUntil < 0) {
-              if (msUntil > -9000) {
+              if (msUntil > -AFTER_MIDNIGHT_MS) {
                 return
               }
               this.updateCity()
-              if (this.cityIndex === CITY_OFFSETS.length-1) {
-                // We're past EOD AOE, no more countdowns
-                clearInterval(this.interval)
-                this.eodaoe = true
-                console.log("EOD AOE - Countdown complete!")
-              }
               msUntil = CITY_OFFSETS[this.cityIndex].msTime - msNow
             } else if (msUntil <= VIDEO_PRE_MS + TICK_INTERVAL_MS) {
               this.playHost()
@@ -212,6 +208,12 @@
                 this.cityIndex = i
                 break
               }
+            }
+            if (this.cityIndex === CITY_OFFSETS.length-1) {
+              // We're past EOD AOE, no more countdowns
+              clearInterval(this.interval)
+              this.eodaoe = true
+              console.log("EOD AOE - Countdown complete!")
             }
             if (this.cityIndex === -1) {
               console.log(`${REF_DATETIME_STR} is in the past for all time zones`)
@@ -280,7 +282,22 @@
                 } else if (lowerSrc.endsWith(".json")) {
                   console.log("Playing hosted Lottie json: "+src)
                   this.showHostedLottie = true
-                  this.lottieAnim.play()
+                  const anim = this.lottieAnim
+                  const midnight = CITY_OFFSETS[this.cityIndex].msTime
+                  const start = () => {
+                    // If the page was loaded in the last minute, skip ahead so the digits still match the clock
+                    const lateMs = VIDEO_PRE_MS - (midnight - new Date().getTime() + (1000 - TICK_INTERVAL_MS))
+                    if (lateMs > 500) {
+                      anim.goToAndPlay(lateMs, false)
+                    } else {
+                      anim.play()
+                    }
+                  }
+                  if (anim.isLoaded) {
+                    start()
+                  } else {
+                    anim.addEventListener('DOMLoaded', start)
+                  }
                 }
               }
               this.host = null // make sure we play only once
