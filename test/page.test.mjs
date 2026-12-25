@@ -367,6 +367,13 @@ test('left open for a day: every region in turn, with its animation or none', { 
   }
   await page.clock.runFor(2000)
   assert.equal((await look(page)).text, 'Welcome to 2027!')
+  // A region's drawing loop must end with it, or each one keeps its animation in memory.
+  const frames = await page.evaluate(() => {
+    const draw = window.requestAnimationFrame
+    window.framesAsked = 0
+    window.requestAnimationFrame = (f) => { window.framesAsked++; return draw(f) }
+  }).then(() => page.clock.runFor(1000)).then(() => page.evaluate(() => window.framesAsked))
+  assert.equal(frames, 0)
   assert.deepEqual(requests.filter((r) => r.endsWith('.json')), Object.values(listed).map((p) => path.basename(p)))
   assert.deepEqual(errors, [])
   await close()

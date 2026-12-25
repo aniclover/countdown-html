@@ -63,19 +63,30 @@ The city check needs no browser: `node --test test/cities.test.mjs`.
 
 ## New animations
 
-No code changes.
+No code changes. `countdown-au27/` here is the folder beside the page that OBS uses.
+The check in step 3 is typed in a terminal opened in the `countdown-html/` folder. The first
+time on a computer, install Node and run the first two commands under "Checks" there.
 
-1. Keep a copy of `countdown-au27/`.
-2. Replace the contents of `countdown-au27/` with the new files, under the same names.
+1. Copy `countdown-au27/` to another place and keep that copy.
+2. Delete the files in `countdown-au27/` and put the new ones directly into it, not in a
+   folder inside it. The names must be exactly the old ones. For a file that has not
+   arrived yet, put the old one back from the kept copy.
 3. Run the check:
 
         npm run check-animations -- <path to countdown-au27>
 
    It takes the library from `lottie/` beside that folder; `--lottie <lottie.min.js>`
    names another one.
-4. Reload the page in OBS.
+4. Read the end of what it prints. All is well when it says
 
-To go back, restore the kept copy of the folder and reload.
+        12 of 12 countdowns have an animation
+
+   with no line starting with `problem:` after it, and no `LOOK` line above it. With fewer
+   than 12, the lines marked `--` name the files that are not there. An old file that was put
+   back or left in place still counts as `ok`.
+5. In OBS, open the browser source's properties and press "Refresh cache of current page".
+
+To go back, put the files of the kept copy into `countdown-au27/` again and do step 5.
 
 It prints one line for each of the twelve countdowns:
 
