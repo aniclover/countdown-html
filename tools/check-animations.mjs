@@ -2,7 +2,7 @@
 //
 //   node tools/check-animations.mjs <folder> [--frames <folder for pictures>] [--lottie <lottie.min.js>]
 //
-// The folder is the one the page sees as ../countdown-au27/. The library is taken
+// The folder is the one the page sees as ../countdown-au27-v2/. The library is taken
 // from ../lottie/ beside it, as the page does.
 // Exit code: 0 no problem, 1 a problem, 2 a person has to look at saved frames.
 import { createHash } from 'node:crypto'
@@ -49,7 +49,7 @@ async function check () {
   const files = {}
   for (const [offset, src] of Object.entries(hosts)) {
     const name = path.basename(src)
-    const listedHere = src === `../countdown-au27/${name}`
+    const listedHere = src === `../countdown-au27-v2/${name}`
     const file = path.join(folder, name)
     const bytes = listedHere && fs.existsSync(file) ? fs.readFileSync(file) : null
     files[offset] = { src, name, listedHere, bytes }
@@ -64,7 +64,7 @@ async function check () {
     const entry = files[offset]
     let result = { verdict: '--', details: ['no animation'] }
     if (entry && !entry.listedHere) {
-      result = { verdict: 'FAIL', details: [`listed as ${entry.src}, not in ../countdown-au27/`] }
+      result = { verdict: 'FAIL', details: [`listed as ${entry.src}, not in ../countdown-au27-v2/`] }
     } else if (entry && !entry.bytes) {
       result.details = [`no animation (${entry.name} is not in the folder)`]
     } else if (entry) {
@@ -167,7 +167,7 @@ async function load (page, name) {
     anim.addEventListener('DOMLoaded', () => resolve(anim.totalFrames / anim.frameRate))
     anim.addEventListener('data_failed', () => resolve(null))
     setTimeout(() => resolve(null), 60000)
-  }), `countdown-au27/${encodeURIComponent(name)}`).catch(() => null)
+  }), `countdown-au27-v2/${encodeURIComponent(name)}`).catch(() => null)
   return Promise.race([loaded, broken])
 }
 

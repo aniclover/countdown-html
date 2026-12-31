@@ -1,9 +1,9 @@
-// Builds countdown-au27/ with last year's animations under this year's names, to
+// Builds countdown-au27-v2/ with last year's animations under this year's names, to
 // stand in until the final files arrive. Copies only; the source is not changed.
 //
 //   node tools/build-standins.mjs <lottie folder> [<new folder>]
 //
-// Without <new folder> it is countdown-au27/ beside the lottie folder.
+// Without <new folder> it is countdown-au27-v2/ beside the lottie folder.
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -29,7 +29,7 @@ function stop (message) {
   process.exit(1)
 }
 
-const [from, to = from && path.join(from, '..', 'countdown-au27')] = process.argv.slice(2)
+const [from, to = from && path.join(from, '..', 'countdown-au27-v2')] = process.argv.slice(2)
 if (!from) stop('Usage: node tools/build-standins.mjs <lottie folder> [<new folder>]')
 
 const md5 = (bytes) => createHash('md5').update(bytes).digest('hex')

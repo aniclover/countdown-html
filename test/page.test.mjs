@@ -1,5 +1,5 @@
 // The page in a headless browser with a faked clock and made-up animations.
-// ANIMATIONS=<countdown-au27 folder> and LOTTIE_LIB=<lottie.min.js> run it on real ones.
+// ANIMATIONS=<countdown-au27-v2 folder> and LOTTIE_LIB=<lottie.min.js> run it on real ones.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'

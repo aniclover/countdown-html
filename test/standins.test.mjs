@@ -23,9 +23,9 @@ const build = (...args) => spawnSync(process.execPath, [path.join(REPO, 'tools/b
 test('the folder holds the twelve listed names, and each md5 is printed', () => {
   const run = build(source)
   assert.equal(run.status, 0, run.stderr)
-  const out = path.join(tmp, 'countdown-au27')
+  const out = path.join(tmp, 'countdown-au27-v2')
   const names = Object.values(hosts()).map((src) => {
-    assert.ok(src.startsWith('../countdown-au27/'), src)
+    assert.ok(src.startsWith('../countdown-au27-v2/'), src)
     return path.basename(src)
   })
   assert.deepEqual(fs.readdirSync(out).sort(), names.sort())
