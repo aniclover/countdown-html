@@ -92,9 +92,9 @@ It prints one line for each of the twelve countdowns:
 
 | Line | Meaning |
 | --- | --- |
-| `ok` | The file is there, loads, and its digits reach zero 65 s after its start (±0.2 s). |
+| `ok` | The file is there, loads, and its digits reach zero 64.2 s after its start (±0.2 s). |
 | `FAIL` | Does not load, or reaches zero at the wrong time. |
-| `LOOK` | The zero time cannot be read from the file. Pictures from just before and after 65 s are saved; a person looks at them. Before 65 s they must not yet show zero, after it they must. |
+| `LOOK` | The zero time cannot be read from the file. Pictures from just before and after 64.2 s are saved; a person looks at them. Before 64.2 s they must not yet show zero, after it they must. |
 | `--` `no animation` | The file is not in the folder. Not a failure. |
 
 Then it lists other files (`unused`) and the problems (`problem:`): each `FAIL`, two
@@ -107,4 +107,4 @@ The zero time is read from the digit layers: one layer per number, named
 the `1` appears, or where a lone `0` starts. Files built differently get `LOOK`.
 The check reads only the file; it does not compare the drawn picture.
 
-The page shows an animation until about 79 s after its start; anything later is cut off.
+The page shows an animation until about 82 s after its start; anything later is cut off.

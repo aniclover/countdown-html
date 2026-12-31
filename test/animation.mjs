@@ -14,7 +14,7 @@ function square (nm, ip, op, opacity) {
 }
 
 // zero: seconds from the start at which the digits reach zero.
-export function animation ({ zero = 65, length = 78, digits = true, note = '' } = {}) {
+export function animation ({ zero = 64.2, length = 81, digits = true, note = '' } = {}) {
   const layers = [square('square', 0, length * FR, 100)]
   for (let n = 1; digits && n <= 60; n++) {
     const ip = Math.round((zero - n) * FR)

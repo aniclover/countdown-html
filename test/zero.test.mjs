@@ -16,13 +16,13 @@ test('a number 0 marks zero itself', () => {
 
 test('anything unexpected is not guessed', () => {
   const without = animation({ digits: false })
-  const gap = animation()
+  const gap = animation({ zero: 65 })
   gap.layers = gap.layers.filter((l) => l.ip !== 60 * 60)
-  const wrongLast = animation()
+  const wrongLast = animation({ zero: 65 })
   wrongLast.layers = wrongLast.layers.filter((l) => l.ip !== 64 * 60)
-  const uneven = animation()
+  const uneven = animation({ zero: 65 })
   for (const l of uneven.layers) if (l.ip === 63 * 60) l.ip += 30
-  const nested = animation()
+  const nested = animation({ zero: 65 })
   nested.assets = [{ id: 'comp', layers: nested.layers.splice(1) }]
   for (const data of [without, gap, wrongLast, uneven, nested]) {
     const read = readZero(data)

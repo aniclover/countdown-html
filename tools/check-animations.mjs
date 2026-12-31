@@ -15,11 +15,11 @@ import { readZero } from './zero.mjs'
 
 // The countdowns of the show. One without a file has no animation.
 const PLANNED = ['+11:00', '+09:00', '+08:00', '+07:00', '+02:00', '+01:00', '+00:00', '-03:00', '-05:00', '-06:00', '-07:00', '-08:00']
-// The page starts an animation about 65 s before midnight ...
-const ZERO_AT = 65
+// The page starts an animation 64.2 s before midnight ...
+const ZERO_AT = 64.2
 const ZERO_OFF = 0.2
-// ... and moves to the next region about 14 s after it.
-const SHOWN_FOR = 79
+// ... and moves to the next region about 18 s after it.
+const SHOWN_FOR = 82
 
 const { values, positionals } = parseArgs({ options: { frames: { type: 'string' }, lottie: { type: 'string' } }, allowPositionals: true })
 const folder = positionals[0] && path.resolve(positionals[0])

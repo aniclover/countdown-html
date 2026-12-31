@@ -88,13 +88,13 @@ const hide = (page) => page.evaluate(() => {
 })
 const show = (page) => page.evaluate(() => window.showAgain())
 
-// The animation is where the clock says: it reaches zero 65 s after its start.
+// The animation is where the clock says: it reaches zero 64.2 s after its start.
 async function matchesClock (page, hours) {
   await page.clock.runFor(100)
   const seen = await look(page)
   next(seen, hours)
   assert.equal(seen.box, true)
-  const zeroIn = 65 - seen.frame / 60
+  const zeroIn = 64.2 - seen.frame / 60
   assert.ok(Math.abs(zeroIn - (midnight(hours) - seen.now) / 1000) <= 0.5, `animation ${zeroIn} s before zero, ${seen.text}`)
 }
 
@@ -105,7 +105,7 @@ async function throughMidnight (page, hours) {
   let atZero = null
   let last = null
   let changes = 0
-  while (previous.now < M + 16e3) {
+  while (previous.now < M + 20e3) {
     await page.clock.runFor(100)
     const seen = await look(page)
     if (!seen.text.startsWith(`NEXT REGION: ${region(hours)} `)) return { atZero, last, changes, moved: seen }
@@ -124,8 +124,8 @@ async function throughMidnight (page, hours) {
 
 function finished ({ atZero, last }) {
   assert.ok(atZero.box, 'the animation is not shown at midnight')
-  assert.ok(Math.abs(atZero.frame / 60 - 65) <= 0.5, `animation at ${atZero.frame / 60} s at midnight`)
-  assert.ok(last.frame >= 78 * 60 - 2, `animation only at ${last.frame / 60} s when the page moved on`)
+  assert.ok(Math.abs(atZero.frame / 60 - 64.2) <= 0.5, `animation at ${atZero.frame / 60} s at midnight`)
+  assert.ok(last.frame >= 81 * 60 - 2, `animation only at ${last.frame / 60} s when the page moved on`)
 }
 
 test('one midnight: digits follow the clock and the animation finishes', async () => {
@@ -210,7 +210,7 @@ test('a slow load joins at the right point; one slower than the region is droppe
   await loaded(page)
   await runUntil(page, midnight(7))
   const atZero = await look(page)
-  assert.ok(Math.abs(atZero.frame / 60 - 65) <= 0.5, `animation at ${atZero.frame / 60} s at midnight`)
+  assert.ok(Math.abs(atZero.frame / 60 - 64.2) <= 0.5, `animation at ${atZero.frame / 60} s at midnight`)
   assert.deepEqual(errors, [])
   await close()
 
@@ -239,7 +239,7 @@ test('OBS hides the source when the animation should start: shown again, it matc
   await page.clock.runFor(100)
   const seen = await look(page)
   assert.equal(seen.box, true)
-  const zeroIn = 65 - seen.frame / 60
+  const zeroIn = 64.2 - seen.frame / 60
   assert.ok(Math.abs(zeroIn - (midnight(1) - seen.now) / 1000) <= 0.5, `animation ${zeroIn} s before zero, ${seen.text}`)
   assert.deepEqual(errors, [])
   await close()
@@ -267,7 +267,7 @@ test('hidden until after midnight: the animation shows the greeting part, then g
   await runUntil(page, midnight(1) + 7e3)
   await show(page)
   await matchesClock(page, 1)
-  await runUntil(page, midnight(1) + 15e3)
+  await runUntil(page, midnight(1) + 19e3)
   const moved = await look(page)
   next(moved, 0)
   assert.equal(moved.box, false)
@@ -315,7 +315,7 @@ test('a failed load leaves text and digits', async () => {
     assert.ok(Math.abs(shown(seen.text) - 10) <= 1, seen.text)
     assert.equal(seen.drawings, 0)
     assert.equal(seen.box, false)
-    await runUntil(page, midnight(0) + 16e3)
+    await runUntil(page, midnight(0) + 20e3)
     next(await look(page), -1)
     assert.deepEqual(errors.filter((e) => !(allowed && allowed.test(e))), [])
     await close()
@@ -360,10 +360,10 @@ test('left open for a day: every region in turn, with its animation or none', { 
       assert.ok(Math.abs(shown(seen.text) - Math.max(left, 0) / 1000) <= 1, seen.text)
       assert.equal(seen.box, !!listed[offset], `${name}: animation box`)
       assert.equal(seen.drawings, listed[offset] ? 1 : 0, `${name}: drawings`)
-      if (listed[offset] && left === 0) assert.ok(Math.abs(seen.frame / 60 - 65) <= 1, `${name}: animation at ${seen.frame / 60} s at midnight`)
-      if (listed[offset] && left < 0) assert.ok(seen.frame / 60 >= 77, `${name}: animation at ${seen.frame / 60} s after midnight`)
+      if (listed[offset] && left === 0) assert.ok(Math.abs(seen.frame / 60 - 64.2) <= 1, `${name}: animation at ${seen.frame / 60} s at midnight`)
+      if (listed[offset] && left < 0) assert.ok(seen.frame / 60 >= 76, `${name}: animation at ${seen.frame / 60} s after midnight`)
     }
-    await jumpTo(page, midnight(hours) + 15e3)
+    await jumpTo(page, midnight(hours) + 19e3)
   }
   await page.clock.runFor(2000)
   assert.equal((await look(page)).text, 'Welcome to 2027!')
@@ -404,13 +404,13 @@ test("new files in the folder play after a reload, with the same page", async ()
   const source = fs.readFileSync(path.join(REPO, 'countdown.html'))
   const { page, errors, close } = await open(midnight(8) - 68e3, { from })
   await loaded(page)
-  assert.equal(await page.evaluate(() => app.lottieAnim.totalFrames), 78 * 60)
-  fs.writeFileSync(file, JSON.stringify(animation({ length: 77, note: 'new' })))
+  assert.equal(await page.evaluate(() => app.lottieAnim.totalFrames), 81 * 60)
+  fs.writeFileSync(file, JSON.stringify(animation({ length: 80, note: 'new' })))
   await page.reload()
   await page.clock.runFor(200)
   await loaded(page)
   await runUntil(page, midnight(8) - 30e3)
-  assert.equal(await page.evaluate(() => app.lottieAnim.totalFrames), 77 * 60)
+  assert.equal(await page.evaluate(() => app.lottieAnim.totalFrames), 80 * 60)
   assert.equal((await look(page)).box, true)
   assert.deepEqual(fs.readFileSync(path.join(REPO, 'countdown.html')), source)
   assert.deepEqual(errors, [])

@@ -29,8 +29,8 @@
       .major-container {
         position: absolute;
         width: 300px;
-        margin-top: -98px;
-        margin-left: 1273px;
+        margin-top: -17px;
+        margin-left: 1071px;
       }
       .major-content {
         margin: 0px;
@@ -50,8 +50,8 @@
       }
       #lottie {
         /* position: absolute; */
-        width: 800px;
-        height: 800px;
+        width: 1080px;
+        height: 720px;
         /* top: 0px;
         left: 1193px; */
       }
@@ -80,10 +80,10 @@
     <script>
       // const REF_DATETIME_STR = '2025-12-28T23:51:00'
       const REF_DATETIME_STR = '2027-01-01T00:00:00'
-      const VIDEO_PRE_MS = 66000
+      const VIDEO_PRE_MS = 65100
       const TICK_INTERVAL_MS = 100
-      // The animations run 78 s, so they end 13 s after midnight. Keep the region until then.
-      const AFTER_MIDNIGHT_MS = 13000
+      // The 2027 animations reach zero at 64.2 s and leave the screen at 81 s, 17 s after midnight. Keep the region until then.
+      const AFTER_MIDNIGHT_MS = 17000
       var CITY_OFFSETS = [
         { offset: '+14:00', city: 'UTC+14 Tabwakea Village, Line Islands (Kiribati)' },
         { offset: '+13:00', city: 'UTC+13 Auckland, Apia (Samoa), Tokelau, Tonga' },
