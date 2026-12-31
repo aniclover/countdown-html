@@ -69,8 +69,9 @@ time on a computer, install Node and run the first two commands under "Checks" t
 
 1. Copy `countdown-au27-v2/` to another place and keep that copy.
 2. Delete the files in `countdown-au27-v2/` and put the new ones directly into it, not in a
-   folder inside it. The names must be exactly the old ones. For a file that has not
-   arrived yet, put the old one back from the kept copy.
+   folder inside it. The names must be exactly the old ones. Leave out a file that has
+   not arrived yet: its region shows text only. Add it before the region before it has
+   ended; the page does not look for it a second time without a refresh.
 3. Run the check:
 
         npm run check-animations -- <path to countdown-au27-v2>
@@ -82,8 +83,8 @@ time on a computer, install Node and run the first two commands under "Checks" t
         12 of 12 countdowns have an animation
 
    with no line starting with `problem:` after it, and no `LOOK` line above it. With fewer
-   than 12, the lines marked `--` name the files that are not there. An old file that was put
-   back or left in place still counts as `ok`.
+   than 12, the lines marked `--` name the files that are not there. A file of the older
+   format (800x800, zero at 65 s) is a `FAIL`.
 5. In OBS, open the browser source's properties and press "Refresh cache of current page".
 
 To go back, put the files of the kept copy into `countdown-au27-v2/` again and do step 5.

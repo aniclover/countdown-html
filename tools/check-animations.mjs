@@ -41,7 +41,7 @@ try {
 }
 
 async function check () {
-  const context = await browser.newContext({ viewport: { width: 800, height: 800 } })
+  const context = await browser.newContext({ viewport: { width: 1080, height: 720 } })
   await serve(context, { lottie: path.dirname(library), animations: folder })
   const { hosts, offsets } = await pageLists(context)
   const label = (offset) => `UTC${Number(offset.slice(0, 3)) < 0 ? '' : '+'}${Number(offset.slice(0, 3))}`
@@ -158,7 +158,7 @@ async function judge (context, { name, bytes }) {
 async function load (page, name) {
   await page.route(`${ORIGIN}/check.html`, (route) => route.fulfill({
     contentType: 'text/html',
-    body: '<meta charset="utf-8"><body style="margin:0;background:#667"><div id="box" style="width:800px;height:800px"></div><script src="lottie/lottie.min.js"></script>'
+    body: '<meta charset="utf-8"><body style="margin:0;background:#667"><div id="box" style="width:1080px;height:720px"></div><script src="lottie/lottie.min.js"></script>'
   }))
   await page.goto(`${ORIGIN}/check.html`)
   const broken = new Promise((resolve) => page.once('pageerror', () => resolve(null)))
