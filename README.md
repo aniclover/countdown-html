@@ -9,7 +9,7 @@ not matter.
 The page's folder has two folders beside it:
 
     countdown-html/   this repository: countdown.html
-    countdown-au27/   the twelve animations
+    countdown-au27-v2/   the twelve animations
     lottie/           lottie.min.js
 
 In the browser source, tick "Local file" and choose `countdown.html`. With a `file:///`
@@ -54,7 +54,7 @@ Node 26 (its time zone database must be 2026e or newer) and Playwright:
 use what is already on the computer instead. The tests use made-up animations and a
 stand-in for lottie; `LOTTIE_LIB=<path to lottie.min.js>` runs them with the real library.
 
-`ANIMATIONS=<countdown-au27 folder> LOTTIE_LIB=<lottie.min.js>` runs the day-long test on
+`ANIMATIONS=<countdown-au27-v2 folder> LOTTIE_LIB=<lottie.min.js>` runs the day-long test on
 those files, through all twelve regions:
 
     node --test --test-name-pattern="left open for a day" test/page.test.mjs
@@ -63,17 +63,18 @@ The city check needs no browser: `node --test test/cities.test.mjs`.
 
 ## New animations
 
-No code changes. `countdown-au27/` here is the folder beside the page that OBS uses.
+No code changes. `countdown-au27-v2/` here is the folder beside the page that OBS uses.
 The check in step 3 is typed in a terminal opened in the `countdown-html/` folder. The first
 time on a computer, install Node and run the first two commands under "Checks" there.
 
-1. Copy `countdown-au27/` to another place and keep that copy.
-2. Delete the files in `countdown-au27/` and put the new ones directly into it, not in a
-   folder inside it. The names must be exactly the old ones. For a file that has not
-   arrived yet, put the old one back from the kept copy.
+1. Copy `countdown-au27-v2/` to another place and keep that copy.
+2. Delete the files in `countdown-au27-v2/` and put the new ones directly into it, not in a
+   folder inside it. The names must be exactly the old ones. Leave out a file that has
+   not arrived yet: its region shows text only. Add it before the region before it has
+   ended; the page does not look for it a second time without a refresh.
 3. Run the check:
 
-        npm run check-animations -- <path to countdown-au27>
+        npm run check-animations -- <path to countdown-au27-v2>
 
    It takes the library from `lottie/` beside that folder; `--lottie <lottie.min.js>`
    names another one.
@@ -82,19 +83,19 @@ time on a computer, install Node and run the first two commands under "Checks" t
         12 of 12 countdowns have an animation
 
    with no line starting with `problem:` after it, and no `LOOK` line above it. With fewer
-   than 12, the lines marked `--` name the files that are not there. An old file that was put
-   back or left in place still counts as `ok`.
+   than 12, the lines marked `--` name the files that are not there. A file of the older
+   format (800x800, zero at 65 s) is a `FAIL`.
 5. In OBS, open the browser source's properties and press "Refresh cache of current page".
 
-To go back, put the files of the kept copy into `countdown-au27/` again and do step 5.
+To go back, put the files of the kept copy into `countdown-au27-v2/` again and do step 5.
 
 It prints one line for each of the twelve countdowns:
 
 | Line | Meaning |
 | --- | --- |
-| `ok` | The file is there, loads, and its digits reach zero 65 s after its start (±0.2 s). |
+| `ok` | The file is there, loads, and its digits reach zero 64.2 s after its start (±0.2 s). |
 | `FAIL` | Does not load, or reaches zero at the wrong time. |
-| `LOOK` | The zero time cannot be read from the file. Pictures from just before and after 65 s are saved; a person looks at them. Before 65 s they must not yet show zero, after it they must. |
+| `LOOK` | The zero time cannot be read from the file. Pictures from just before and after 64.2 s are saved; a person looks at them. Before 64.2 s they must not yet show zero, after it they must. |
 | `--` `no animation` | The file is not in the folder. Not a failure. |
 
 Then it lists other files (`unused`) and the problems (`problem:`): each `FAIL`, two
@@ -107,4 +108,4 @@ The zero time is read from the digit layers: one layer per number, named
 the `1` appears, or where a lone `0` starts. Files built differently get `LOOK`.
 The check reads only the file; it does not compare the drawn picture.
 
-The page shows an animation until about 79 s after its start; anything later is cut off.
+The page shows an animation until about 82 s after its start; anything later is cut off.

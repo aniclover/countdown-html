@@ -38,7 +38,7 @@ test('twelve good files: one line per planned countdown and no problem', () => {
   assert.equal(run.status, 0, run.out)
   assert.equal(names.length, 12)
   assert.equal(run.lines.filter((l) => /^UTC[+-]\d/.test(l)).length, 12, run.out)
-  for (const name of names) assert.match(run.line(name), / ok .*loads, 78\.00 s long, digits reach zero at 65\.00 s/)
+  for (const name of names) assert.match(run.line(name), / ok .*loads, 81\.00 s long, digits reach zero at 64\.20 s/)
   assert.ok(run.lines.includes('unused: notes.txt'), run.out)
   assert.deepEqual(run.problems, [])
 })
@@ -52,14 +52,14 @@ test('the stand-ins: the one problem is that 01 and 02 are the same picture', ()
 
 test('problems: zero too far off and a file that does not load. A missing file is no animation', () => {
   const run = check((dir) => {
-    write(dir, names[0], animation({ zero: 65.15, note: 'near' }))
-    write(dir, names[1], animation({ zero: 65.3 }))
+    write(dir, names[0], animation({ zero: 64.35, note: 'near' }))
+    write(dir, names[1], animation({ zero: 64.5 }))
     fs.rmSync(path.join(dir, names[2]))
     write(dir, names[3], '{"fr":')
   })
   assert.equal(run.status, 1, run.out)
   assert.match(run.line(names[0]), / ok /)
-  assert.match(run.line(names[1]), /FAIL.*reach zero at 65\.30 s/)
+  assert.match(run.line(names[1]), /FAIL.*reach zero at 64\.50 s/)
   assert.match(run.line(names[2]), /no animation/)
   assert.match(run.line(names[3]), /FAIL.*does not load/)
   assert.equal(run.problems.length, 2, run.out)
@@ -80,10 +80,10 @@ test('a .json file under no expected name is a problem, with the closest name', 
   ])
 })
 
-test('digits that cannot be read: the frames around 65 s are saved for a person', () => {
+test('digits that cannot be read: the frames around 64.2 s are saved for a person', () => {
   const run = check((dir) => write(dir, names[0], animation({ digits: false })))
   assert.equal(run.status, 2, run.out)
   assert.match(run.line(names[0]), /LOOK.*loads/)
   const saved = fs.readdirSync(run.frames).sort()
-  assert.deepEqual(saved, [names[0].replace('.json', '_64.8s.png'), names[0].replace('.json', '_65.2s.png')])
+  assert.deepEqual(saved, [names[0].replace('.json', '_64.0s.png'), names[0].replace('.json', '_64.4s.png')])
 })

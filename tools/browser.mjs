@@ -16,11 +16,11 @@ export async function launch () {
   return chromium.launch({ executablePath: process.env.CHROMIUM || undefined })
 }
 
-// lottie, animations: the folders the page sees as ../lottie/ and ../countdown-au27/
+// lottie, animations: the folders the page sees as ../lottie/ and ../countdown-au27-v2/
 export async function serve (context, { lottie, animations }) {
   await context.route(ORIGIN + '/**', async (route) => {
     const [top, ...rest] = decodeURIComponent(new URL(route.request().url()).pathname).slice(1).split('/')
-    const root = { 'countdown-html': REPO, lottie, 'countdown-au27': animations }[top]
+    const root = { 'countdown-html': REPO, lottie, 'countdown-au27-v2': animations }[top]
     const file = root && path.join(root, ...rest)
     if (file && fs.existsSync(file)) await route.fulfill({ path: file })
     else await route.fulfill({ status: 404, body: '' })

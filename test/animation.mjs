@@ -14,7 +14,7 @@ function square (nm, ip, op, opacity) {
 }
 
 // zero: seconds from the start at which the digits reach zero.
-export function animation ({ zero = 65, length = 78, digits = true, note = '' } = {}) {
+export function animation ({ zero = 64.2, length = 81, digits = true, note = '' } = {}) {
   const layers = [square('square', 0, length * FR, 100)]
   for (let n = 1; digits && n <= 60; n++) {
     const ip = Math.round((zero - n) * FR)
@@ -24,10 +24,10 @@ export function animation ({ zero = 65, length = 78, digits = true, note = '' } 
 }
 
 // The two folders the page expects beside its own: the library in lottie/, the
-// animations in countdown-au27/.
+// animations in countdown-au27-v2/.
 export function folders (dir, names, { library } = {}) {
   const lottie = path.join(dir, 'lottie')
-  const animations = path.join(dir, 'countdown-au27')
+  const animations = path.join(dir, 'countdown-au27-v2')
   fs.mkdirSync(lottie, { recursive: true })
   fs.mkdirSync(animations)
   fs.copyFileSync(library || new URL('stub-lottie.js', import.meta.url).pathname, path.join(lottie, 'lottie.min.js'))

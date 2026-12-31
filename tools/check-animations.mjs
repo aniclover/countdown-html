@@ -2,7 +2,7 @@
 //
 //   node tools/check-animations.mjs <folder> [--frames <folder for pictures>] [--lottie <lottie.min.js>]
 //
-// The folder is the one the page sees as ../countdown-au27/. The library is taken
+// The folder is the one the page sees as ../countdown-au27-v2/. The library is taken
 // from ../lottie/ beside it, as the page does.
 // Exit code: 0 no problem, 1 a problem, 2 a person has to look at saved frames.
 import { createHash } from 'node:crypto'
@@ -15,11 +15,11 @@ import { readZero } from './zero.mjs'
 
 // The countdowns of the show. One without a file has no animation.
 const PLANNED = ['+11:00', '+09:00', '+08:00', '+07:00', '+02:00', '+01:00', '+00:00', '-03:00', '-05:00', '-06:00', '-07:00', '-08:00']
-// The page starts an animation about 65 s before midnight ...
-const ZERO_AT = 65
+// The page starts an animation 64.2 s before midnight ...
+const ZERO_AT = 64.2
 const ZERO_OFF = 0.2
-// ... and moves to the next region about 14 s after it.
-const SHOWN_FOR = 79
+// ... and moves to the next region about 18 s after it.
+const SHOWN_FOR = 82
 
 const { values, positionals } = parseArgs({ options: { frames: { type: 'string' }, lottie: { type: 'string' } }, allowPositionals: true })
 const folder = positionals[0] && path.resolve(positionals[0])
@@ -41,7 +41,7 @@ try {
 }
 
 async function check () {
-  const context = await browser.newContext({ viewport: { width: 800, height: 800 } })
+  const context = await browser.newContext({ viewport: { width: 1080, height: 720 } })
   await serve(context, { lottie: path.dirname(library), animations: folder })
   const { hosts, offsets } = await pageLists(context)
   const label = (offset) => `UTC${Number(offset.slice(0, 3)) < 0 ? '' : '+'}${Number(offset.slice(0, 3))}`
@@ -49,7 +49,7 @@ async function check () {
   const files = {}
   for (const [offset, src] of Object.entries(hosts)) {
     const name = path.basename(src)
-    const listedHere = src === `../countdown-au27/${name}`
+    const listedHere = src === `../countdown-au27-v2/${name}`
     const file = path.join(folder, name)
     const bytes = listedHere && fs.existsSync(file) ? fs.readFileSync(file) : null
     files[offset] = { src, name, listedHere, bytes }
@@ -64,7 +64,7 @@ async function check () {
     const entry = files[offset]
     let result = { verdict: '--', details: ['no animation'] }
     if (entry && !entry.listedHere) {
-      result = { verdict: 'FAIL', details: [`listed as ${entry.src}, not in ../countdown-au27/`] }
+      result = { verdict: 'FAIL', details: [`listed as ${entry.src}, not in ../countdown-au27-v2/`] }
     } else if (entry && !entry.bytes) {
       result.details = [`no animation (${entry.name} is not in the folder)`]
     } else if (entry) {
@@ -158,7 +158,7 @@ async function judge (context, { name, bytes }) {
 async function load (page, name) {
   await page.route(`${ORIGIN}/check.html`, (route) => route.fulfill({
     contentType: 'text/html',
-    body: '<meta charset="utf-8"><body style="margin:0;background:#667"><div id="box" style="width:800px;height:800px"></div><script src="lottie/lottie.min.js"></script>'
+    body: '<meta charset="utf-8"><body style="margin:0;background:#667"><div id="box" style="width:1080px;height:720px"></div><script src="lottie/lottie.min.js"></script>'
   }))
   await page.goto(`${ORIGIN}/check.html`)
   const broken = new Promise((resolve) => page.once('pageerror', () => resolve(null)))
@@ -167,7 +167,7 @@ async function load (page, name) {
     anim.addEventListener('DOMLoaded', () => resolve(anim.totalFrames / anim.frameRate))
     anim.addEventListener('data_failed', () => resolve(null))
     setTimeout(() => resolve(null), 60000)
-  }), `countdown-au27/${encodeURIComponent(name)}`).catch(() => null)
+  }), `countdown-au27-v2/${encodeURIComponent(name)}`).catch(() => null)
   return Promise.race([loaded, broken])
 }
 
